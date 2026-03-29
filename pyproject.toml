@@ -1,0 +1,16 @@
+[project]
+name = "shopharness-agent"
+version = "0.1.0"
+description = "Agent Harness Workshop: Build a production support agent for ShopHarness"
+requires-python = ">=3.10"
+dependencies = [
+    "anthropic>=0.40.0",
+    "python-dotenv>=1.0.0",
+    "mcp>=1.0.0",
+    "nemoguardrails>=0.11.0",
+    "mem0ai>=1.0.0",
+    "litellm>=1.50.0",
+    "langfuse>=2.50.0",
+    "e2b-code-interpreter>=1.0.0",
+    "tenacity>=9.0.0",
+]
