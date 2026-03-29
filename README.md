@@ -73,17 +73,12 @@ ecommerceSupportAgent/          <-- you are here, always run commands from here
 
 ## If You Get Stuck
 
-Every step has a `solution/` directory with known-good code. To reset a step:
+If you change a file while experimenting and want to restore it:
 
 ```bash
-make reset S=00     # resets step 00 to the known-good solution
-make reset S=01     # resets step 01
-```
-
-To start the database fresh:
-
-```bash
-make db             # reseeds with clean data
+make reset S=01     # resets step 01 to its original state (uses git)
+make reset-all      # resets all steps
+make db             # reseeds the database with clean data
 ```
 
 ## Learning Guide

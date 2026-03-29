@@ -22,7 +22,6 @@ steps/01-context-engineering/
     payment-methods.md                    accepted payments, failed payment help
     account-security.md                   password reset, 2FA
     bulk-orders.md                        corporate bulk ordering
-  solution/                             known-good copies of everything
 ```
 
 ## Static context vs reference material
@@ -125,7 +124,7 @@ This is the most important step. Open the policy files and change something:
 
 This demonstrates that the agent's behavior is controlled by these files. Change the file, change the behavior. The model is the same. The context is what you actually build and maintain.
 
-When you are done experimenting, run `make reset S=01` to restore the original files.
+When you are done experimenting, run `make reset S=01` to restore the original files (uses git checkout).
 
 ## What you should have learned
 
