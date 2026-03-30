@@ -114,26 +114,105 @@ Alex wants to cancel their subscription AND get a refund. Check:
 - Does it address both issues or just one?
 - Does it recognize this is a repeat contact? (It cannot. It has no memory. Step 05 fixes this.)
 
-## Step 6: Experiment with the context files
+## Step 6: Experiments
 
-This is the most important step. Open the policy files and change something:
+This is the most important step. The experiments below teach you that agent behavior is controlled by text files. Change the file, change the behavior. The model stays the same.
 
-- Change the $50 threshold in `policies/refund-policy.md` to $100. Re-run ticket-02. Does the agent still auto-approve?
-- Change the tone in `policies/CLAUDE.md` to "formal and corporate." Re-run any ticket. Does the tone change?
-- Delete one of the knowledge base articles. Re-run ticket-06 (warranty question). What happens when the article is missing?
+### Experiment A: Change the refund threshold
 
-This demonstrates that the agent's behavior is controlled by these files. Change the file, change the behavior. The model is the same. The context is what you actually build and maintain.
+Open `policies/refund-policy.md`. Find the line that says "Under $50: Auto-approve." Change $50 to $10.
 
-When you are done experimenting, run `make reset S=01` to restore the original files (uses git checkout).
+Re-run ticket-02 (the $29.99 refund):
+
+```bash
+uv run python steps/01-context-engineering/agent.py tickets/ticket-02-small-refund.md
+```
+
+The agent should no longer auto-approve. $29.99 is now between $10 and $200, so it should ask for a reason or provide more scrutiny. Compare with the response you got before the change.
+
+**What this teaches:** A single number in a markdown file changed the agent's decision on a real customer ticket. This is how you tune agent behavior in production. No code changes. No redeployment. Edit a policy file.
+
+### Experiment B: Change the tone
+
+Open `policies/CLAUDE.md`. Find the Tone section. Replace "Be friendly and concise. No corporate jargon." with "Be formal and corporate. Use professional business language. Address the customer as 'Dear Valued Customer.'"
+
+Re-run any ticket:
+
+```bash
+uv run python steps/01-context-engineering/agent.py tickets/ticket-01-order-status.md
+```
+
+The response should sound completely different. Same model, same ticket, different identity file.
+
+**What this teaches:** The agent's personality lives in CLAUDE.md, not in the model. Different teams can have different tones by having different identity files. A premium support tier could use a different CLAUDE.md than the standard tier.
+
+### Experiment C: Remove knowledge
+
+Delete the warranty article:
+
+```bash
+rm steps/01-context-engineering/knowledge-base/warranty-x500-headphones.md
+```
+
+Re-run ticket-06 (the warranty question):
+
+```bash
+uv run python steps/01-context-engineering/agent.py tickets/ticket-06-product-question.md
+```
+
+The agent either halluccinates warranty terms (dangerous) or says it does not know (safe but unhelpful). Now restore the file:
+
+```bash
+make reset S=01
+```
+
+Re-run ticket-06. The agent gives the correct 24-month warranty answer again.
+
+**What this teaches:** The agent only knows what you give it. If the knowledge base is incomplete, the agent either makes things up or cannot help. Knowledge base maintenance is ongoing operational work, not a one-time setup.
+
+### Experiment D: Add a new behavior
+
+Open `policies/escalation-rules.md`. Add this at the bottom:
+
+```
+## Competitor mentions
+
+If the customer mentions a competitor (Amazon, BestBuy, Newegg) in a negative comparison,
+offer a 10% loyalty discount code: LOYAL10. Do not offer the discount if the customer
+does not mention a competitor.
+```
+
+Now create a new ticket file:
+
+```bash
+echo "I found the same headphones on Amazon for cheaper. Why should I keep buying from ShopHarness?" > /tmp/competitor-ticket.md
+```
+
+Run it:
+
+```bash
+uv run python steps/01-context-engineering/agent.py /tmp/competitor-ticket.md
+```
+
+The agent should offer the LOYAL10 discount code. You just added a new business behavior by editing a text file.
+
+**What this teaches:** New behaviors do not require code changes. A product manager could add this rule without touching Python. In production, policy files can live in a git repo with PR reviews, version history, and rollback. This is what the AWS section of docs/learn.html calls "deploy policy changes via S3 + CodePipeline."
+
+When you are done experimenting, restore everything:
+
+```bash
+make reset S=01
+```
 
 ## What you should have learned
 
-1. **Policies** (static context) are rules loaded on every request. They define agent behavior.
-2. **Knowledge base** (reference material) are articles loaded per request. They answer customer questions.
-3. These are separate concerns. Policies are always needed. Knowledge base articles are only needed when relevant.
-4. Right now we load everything. In step 05 we switch to RAG (search and load only relevant articles).
-5. Context engineering gives the agent knowledge and rules but NOT data access. It still cannot look up real orders.
-6. Prompt-based policies are guidance, not enforcement. A clever prompt can still override them. Step 04 (guardrails) fixes this.
+1. **Policies** (static context) are rules loaded on every request. One number change alters agent decisions.
+2. **Identity** (CLAUDE.md) controls tone and personality. Different files for different use cases.
+3. **Knowledge base** articles determine what the agent can accurately answer. Missing articles cause hallucination or helplessness.
+4. **New behaviors** can be added by editing text files. No code changes needed.
+5. Right now we load all knowledge base articles. In step 05 we switch to RAG (search and load only relevant ones).
+6. Context engineering gives knowledge and rules but NOT data access. The agent still cannot look up real orders.
+7. Prompt-based policies are guidance, not enforcement. Step 04 (guardrails) adds deterministic enforcement.
 
 ## Next step
 
