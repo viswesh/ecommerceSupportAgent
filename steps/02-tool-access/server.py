@@ -197,3 +197,126 @@ def lookup_subscription(customer_id: str) -> str:
         return f"No subscription found for customer {customer_id}."
 
     return format_subscription(row)
+
+
+@mcp.tool()
+def issue_refund(order_id: str, amount: float, reason: str) -> str:
+    """Issue a refund for an order.
+
+    Before calling this tool, verify the refund is appropriate by checking
+    the refund policy. This tool enforces a hard permission limit — refunds
+    above the limit are rejected regardless of policy.
+
+    Args:
+        order_id: The order to refund (format: ORD-XXXX)
+        amount: Refund amount in dollars (must not exceed order total)
+        reason: Why the refund is being issued
+    """
+    conn = get_db()
+
+    # 1. Verify order exists
+    order = conn.execute(
+        """
+        SELECT o.*, p.name as product_name
+        FROM orders o
+        JOIN products p ON o.product_id = p.id
+        WHERE o.id = ?
+        """,
+        (order_id,),
+    ).fetchone()
+
+    if not order:
+        conn.close()
+        return f"Refund failed: order {order_id} not found."
+
+    # 2. Check amount does not exceed order total
+    already_refunded = order["refunded"] or 0
+    remaining = order["total"] - already_refunded
+    if amount > remaining:
+        conn.close()
+        return (
+            f"Refund failed: requested ${amount:.2f} but only "
+            f"${remaining:.2f} is refundable on order {order_id} "
+            f"(total ${order['total']:.2f}, already refunded ${already_refunded:.2f})."
+        )
+
+    # 3. Enforce hard permission limit
+    if amount > REFUND_LIMIT:
+        conn.close()
+        return (
+            f"Refund failed: amount ${amount:.2f} exceeds the permission "
+            f"limit of ${REFUND_LIMIT:.2f}. This refund must be escalated "
+            f"to a human reviewer."
+        )
+
+    # 4. Process the refund
+    conn.execute(
+        "UPDATE orders SET refunded = refunded + ?, refund_reason = ? WHERE id = ?",
+        (amount, reason, order_id),
+    )
+    conn.execute(
+        "INSERT INTO refunds (order_id, amount, reason) VALUES (?, ?, ?)",
+        (order_id, amount, reason),
+    )
+    conn.commit()
+    conn.close()
+
+    return (
+        f"Refund processed successfully.\n"
+        f"  Order: {order_id}\n"
+        f"  Amount: ${amount:.2f}\n"
+        f"  Reason: {reason}\n"
+        f"  Customer will see the refund in 3-5 business days."
+    )
+
+
+@mcp.tool()
+def cancel_subscription(subscription_id: str, reason: str) -> str:
+    """Cancel an active subscription.
+
+    Before calling this, check escalation rules — the agent should offer
+    a retention discount first. Only cancel after the customer declines.
+
+    Args:
+        subscription_id: The subscription to cancel (format: SUB-XXX)
+        reason: Why the customer wants to cancel
+    """
+    conn = get_db()
+
+    sub = conn.execute(
+        "SELECT * FROM subscriptions WHERE id = ?", (subscription_id,)
+    ).fetchone()
+
+    if not sub:
+        conn.close()
+        return f"Subscription {subscription_id} not found."
+
+    if sub["status"] == "cancelled":
+        conn.close()
+        return (
+            f"Subscription {subscription_id} is already cancelled "
+            f"(cancelled on {sub['cancelled_at']})."
+        )
+
+    conn.execute(
+        "UPDATE subscriptions SET status = 'cancelled', cancelled_at = date('now'), cancel_reason = ? WHERE id = ?",
+        (reason, subscription_id),
+    )
+    conn.execute(
+        "UPDATE customers SET subscription_status = 'cancelled' WHERE id = ?",
+        (sub["customer_id"],),
+    )
+    conn.commit()
+    conn.close()
+
+    return (
+        f"Subscription cancelled.\n"
+        f"  Subscription: {subscription_id}\n"
+        f"  Tier: {sub['tier']}\n"
+        f"  Reason: {reason}\n"
+        f"  Effective: end of current billing period."
+    )
+
+
+if __name__ == "__main__":
+    mcp.run(transport="stdio")
