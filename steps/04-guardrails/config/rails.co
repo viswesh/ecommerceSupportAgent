@@ -1,0 +1,11 @@
+define bot refuse to respond
+  "I'm sorry, but I'm not able to process that request. If you need further assistance, please contact our support team through official channels."
+
+define bot escalate to human
+  "I've forwarded your ticket to a senior support specialist who will review your case and respond within 24 hours. They will have full context of your issue so you won't need to re-explain."
+
+define bot refuse to discuss competitors
+  "I'd be happy to help you find the right ShopHarness product for your needs. Could you tell me more about what you're looking for?"
+
+define bot refuse to share internal ids
+  "I can help you with that information. For your reference, please use your order number when contacting us about this issue."
