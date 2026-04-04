@@ -14,4 +14,5 @@ dependencies = [
     "langfuse>=2.50.0",
     "e2b-code-interpreter>=1.0.0",
     "tenacity>=9.0.0",
+    "langchain-anthropic>=1.4.0",
 ]

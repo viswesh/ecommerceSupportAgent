@@ -29,6 +29,7 @@ import json
 from pathlib import Path
 from dotenv import load_dotenv
 from nemoguardrails import RailsConfig, LLMRails
+from nemoguardrails.rails.llm.options import RailType
 from claude_agent_sdk import (
     query,
     ClaudeAgentOptions,
@@ -98,7 +99,7 @@ async def check_input_guardrails(rails: LLMRails, ticket_content: str) -> tuple[
     """Run input guardrails on the ticket. Returns (allowed, message)."""
     result = await rails.check_async(
         messages=[{"role": "user", "content": ticket_content}],
-        rail_types=["input"],
+        rail_types=[RailType.INPUT],
     )
     if result.status == "blocked":
         return False, result.content
@@ -112,7 +113,7 @@ async def check_output_guardrails(rails: LLMRails, response_text: str) -> tuple[
             {"role": "user", "content": "customer ticket"},
             {"role": "assistant", "content": response_text},
         ],
-        rail_types=["output"],
+        rail_types=[RailType.OUTPUT],
     )
     if result.status == "blocked":
         return False, result.content
