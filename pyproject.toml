@@ -5,6 +5,7 @@ description = "Agent Harness Workshop: Build a production support agent for Shop
 requires-python = ">=3.10"
 dependencies = [
     "anthropic>=0.40.0",
+    "claude-agent-sdk>=0.1.50",
     "python-dotenv>=1.0.0",
     "mcp>=1.0.0",
     "nemoguardrails>=0.11.0",
