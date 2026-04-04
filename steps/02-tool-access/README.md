@@ -46,6 +46,10 @@ Watch the `[tool call]` and `[tool result]` lines as the agent works:
 - For ticket-02, the agent calls `issue_refund` and the refund is processed. The database is actually updated.
 - For ticket-06 (product question), the agent answers from the knowledge base without calling any tools. Tools are available but the agent chooses not to use them when they are not needed.
 
+**Watch for a gap in reasoning on ticket-06.** The agent answers the X500 warranty question correctly from the knowledge base. But Priya Patel (CUST-556) never bought X500 headphones — her only order is a PixelTrack Gaming Mouse. The agent has `search_orders_by_customer` available but does not use it to verify the purchase claim. It trusts the customer's word and answers from the knowledge base without cross-referencing order history.
+
+This is not a tool problem — the tools are there. It is an orchestration problem. A simple tool loop has no reasoning structure that says "before answering a warranty question, confirm the customer actually owns the product." That is exactly what step 03 addresses.
+
 Compare with step 01:
 ```bash
 uv run python steps/01-context-engineering/agent.py tickets/ticket-02-small-refund.md
@@ -86,7 +90,7 @@ Run ticket-02:
 uv run python steps/02-tool-access/agent.py tickets/ticket-02-small-refund.md
 ```
 
-The agent cannot spawn the MCP server. It falls back to responding without tools — similar to step 01 behavior (follows policy but cannot verify or act).
+The agent prints a warning — `[warning] MCP server unavailable` — and falls back to responding without tools. It behaves like step 01: follows the policy, uses the right tone, but cannot look up the order or process the refund. It asks the customer for information it could have verified itself.
 
 Restore the server:
 ```bash

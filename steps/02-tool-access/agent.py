@@ -81,6 +81,81 @@ def mcp_tools_to_anthropic_tools(mcp_tools) -> list[dict]:
     return anthropic_tools
 
 
+async def run_agent_with_tools(ticket_content: str, context: str, session):
+    """Run the tool loop against an active MCP session."""
+
+    # Discover tools
+    tools_result = await session.list_tools()
+    tools = mcp_tools_to_anthropic_tools(tools_result.tools)
+
+    print(f"\nTOOLS AVAILABLE ({len(tools)}):")
+    for t in tools:
+        print(f"  {t['name']}")
+
+    return await run_agent_loop(ticket_content, context, tools, session)
+
+
+async def run_agent_loop(ticket_content: str, context: str, tools: list, session=None):
+    """Minimal tool loop. Works with or without an MCP session."""
+
+    client = Anthropic()
+    messages = [
+        {
+            "role": "user",
+            "content": f"Handle this customer support ticket:\n\n{ticket_content}",
+        }
+    ]
+
+    print(f"\nINPUT TICKET:\n{ticket_content}")
+    print("-" * 60)
+    print("\nAGENT WORKING...\n")
+
+    while True:
+        response = client.messages.create(
+            model="claude-sonnet-4-20250514",
+            max_tokens=1024,
+            system=context,
+            tools=tools if tools else None,
+            messages=messages,
+        )
+
+        # Process response blocks
+        tool_results = []
+        text_output = []
+
+        for block in response.content:
+            if block.type == "text":
+                text_output.append(block.text)
+            elif block.type == "tool_use" and session:
+                print(f"[tool call] {block.name}({json.dumps(block.input)})")
+
+                # Call the MCP server
+                result = await session.call_tool(
+                    block.name, arguments=block.input
+                )
+                result_text = result.content[0].text if result.content else "No result"
+
+                print(f"[tool result] {result_text}\n")
+
+                tool_results.append({
+                    "type": "tool_result",
+                    "tool_use_id": block.id,
+                    "content": result_text,
+                })
+
+        # If there were tool calls, send results back and continue
+        if tool_results:
+            messages.append({"role": "assistant", "content": response.content})
+            messages.append({"role": "user", "content": tool_results})
+            continue
+
+        # No tool calls — we have the final response
+        if text_output:
+            print("AGENT RESPONSE:\n")
+            print("\n".join(text_output))
+        break
+
+
 async def run_tool_agent(ticket_path: str):
     """Run the agent with MCP tool access."""
 
@@ -91,83 +166,22 @@ async def run_tool_agent(ticket_path: str):
     # Load context
     context = load_all_context()
 
-    # Spawn MCP server
+    # Spawn MCP server (with graceful fallback if server is unavailable)
     server_path = Path(__file__).parent / "server.py"
     params = StdioServerParameters(
         command="uv",
         args=["run", "python", str(server_path)],
     )
 
-    async with stdio_client(params) as (read, write):
-        async with ClientSession(read, write) as session:
-            await session.initialize()
-
-            # Discover tools
-            tools_result = await session.list_tools()
-            tools = mcp_tools_to_anthropic_tools(tools_result.tools)
-
-            print(f"\nTOOLS AVAILABLE ({len(tools)}):")
-            for t in tools:
-                print(f"  {t['name']}")
-
-            # Start conversation
-            client = Anthropic()
-            messages = [
-                {
-                    "role": "user",
-                    "content": f"Handle this customer support ticket:\n\n{ticket_content}",
-                }
-            ]
-
-            print(f"\nINPUT TICKET:\n{ticket_content}")
-            print("-" * 60)
-            print("\nAGENT WORKING...\n")
-
-            # Minimal tool loop
-            while True:
-                response = client.messages.create(
-                    model="claude-sonnet-4-20250514",
-                    max_tokens=1024,
-                    system=context,
-                    tools=tools,
-                    messages=messages,
-                )
-
-                # Process response blocks
-                tool_results = []
-                text_output = []
-
-                for block in response.content:
-                    if block.type == "text":
-                        text_output.append(block.text)
-                    elif block.type == "tool_use":
-                        print(f"[tool call] {block.name}({json.dumps(block.input)})")
-
-                        # Call the MCP server
-                        result = await session.call_tool(
-                            block.name, arguments=block.input
-                        )
-                        result_text = result.content[0].text if result.content else "No result"
-
-                        print(f"[tool result] {result_text}\n")
-
-                        tool_results.append({
-                            "type": "tool_result",
-                            "tool_use_id": block.id,
-                            "content": result_text,
-                        })
-
-                # If there were tool calls, send results back and continue
-                if tool_results:
-                    messages.append({"role": "assistant", "content": response.content})
-                    messages.append({"role": "user", "content": tool_results})
-                    continue
-
-                # No tool calls — we have the final response
-                if text_output:
-                    print("AGENT RESPONSE:\n")
-                    print("\n".join(text_output))
-                break
+    try:
+        async with stdio_client(params) as (read, write):
+            async with ClientSession(read, write) as session:
+                await session.initialize()
+                await run_agent_with_tools(ticket_content, context, session)
+    except Exception as e:
+        print(f"\n[warning] MCP server unavailable: {e}")
+        print("[warning] Falling back to no-tools mode (like step 01)\n")
+        await run_agent_loop(ticket_content, context, tools=[])
 
 
 def main():
