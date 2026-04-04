@@ -78,25 +78,20 @@ def load_knowledge_base() -> str:
     return "\n\n---\n\n".join(kb_parts)
 
 
-ORCHESTRATION_INSTRUCTIONS = """
-
-===
-
-# Orchestration Rules
-
-You have a limited number of turns to resolve this ticket. Each tool call counts as part of a turn.
-
-- For multi-issue tickets, address the most urgent issue first.
-- Always verify data before taking action (look up orders before issuing refunds).
-- If you cannot resolve everything within your turns, summarize what was done and escalate what remains to a human agent.
-"""
+def load_orchestration_rules() -> str:
+    """Load orchestration rules from this step's folder."""
+    rules_path = Path(__file__).parent / "orchestration-rules.md"
+    if rules_path.exists():
+        return rules_path.read_text()
+    return ""
 
 
 def load_all_context() -> str:
     """Assemble the full system prompt from policies + knowledge base + orchestration rules."""
     policies = load_policies()
     knowledge = load_knowledge_base()
-    return policies + "\n\n===\n\n" + knowledge + ORCHESTRATION_INSTRUCTIONS
+    orchestration = load_orchestration_rules()
+    return policies + "\n\n===\n\n" + knowledge + "\n\n===\n\n" + orchestration
 
 
 async def run_orchestrated_agent(ticket_path: str):

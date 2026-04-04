@@ -6,8 +6,9 @@ Give the agent a framework for managing its work. In step 02, the agent had a ha
 
 ```
 steps/03-orchestration/
-  agent.py            Agent using Claude Agent SDK with max_turns
-  README.md           This file
+  agent.py                  Agent using Claude Agent SDK with max_turns
+  orchestration-rules.md    Orchestration instructions loaded into the system prompt
+  README.md                 This file
 ```
 
 The agent connects to the MCP server from `steps/02-tool-access/server.py` and loads context from `steps/01-context-engineering/`. No files were copied.
@@ -88,7 +89,7 @@ The agent uses different numbers of turns for each ticket. There is no pre-defin
 
 ### B. Change orchestration priority
 
-Open `steps/03-orchestration/agent.py` and find the `ORCHESTRATION_INSTRUCTIONS` string. Change the line:
+Open `steps/03-orchestration/orchestration-rules.md` and change the line:
 ```
 - For multi-issue tickets, address the most urgent issue first.
 ```
