@@ -2,6 +2,15 @@
 
 Make the safety rules deterministic. In step 03, the agent followed policies because the system prompt told it to. But prompts are probabilistic — a clever input can override them. Guardrails are deterministic. If a rule says block, it blocks every time.
 
+## What is NeMo Guardrails
+
+NeMo Guardrails is an open-source toolkit from NVIDIA for adding safety rails to LLM applications. It sits between the user and your agent, checking inputs before the agent sees them and checking outputs before the customer sees them. It uses a separate LLM call (a cheap, fast classification) to decide whether to allow or block.
+
+Two concepts to know:
+
+- **config.yml** — tells NeMo which LLM to use for classification, which rails to enable (input, output), and the classification prompts. The prompts are plain English questions like "Should this message be blocked?" that the LLM answers Yes/No.
+- **rails.co** — a Colang file that defines what the agent says when a guardrail fires. Colang is NeMo's domain-specific language. For this step, we only use it to define replacement messages (e.g., "I cannot process that request"). The actual detection logic lives in the classification prompts in config.yml.
+
 ## What is in this folder
 
 ```
