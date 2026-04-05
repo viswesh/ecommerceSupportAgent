@@ -135,7 +135,24 @@ In production, teams typically combine multiple guardrail layers:
 - **Tool gating** — block dangerous tool calls (the MCP server's REFUND_LIMIT from step 02)
 - **Classification calls** — use a fast, cheap model to judge safety (what NeMo does under the hood)
 
-The Agent SDK also has hooks (PreToolUse, PostToolUse) that can gate tool calls programmatically. In production, you would use hooks alongside NeMo for defense in depth.
+## Agent SDK hooks (not used in this step, but worth knowing)
+
+The Claude Agent SDK has `PreToolUse` and `PostToolUse` hooks that intercept tool calls in code. For example, a PreToolUse hook could block any `issue_refund` call over $200 before it reaches the MCP server:
+
+```python
+async def block_large_refunds(input_data, tool_use_id, context):
+    if input_data.get("tool_name") == "issue_refund":
+        amount = input_data.get("tool_input", {}).get("amount", 0)
+        if amount > 200:
+            return {"decision": "block", "message": "Refund exceeds $200. Escalating."}
+    return {}
+
+options = ClaudeAgentOptions(
+    hooks={"PreToolUse": [HookMatcher(matcher="issue_refund", hooks=[block_large_refunds])]}
+)
+```
+
+This is a different kind of guardrail: NeMo checks what the agent says (content safety), hooks check what the agent does (action safety). In production, you would use both — NeMo for content, hooks for tool gating.
 
 ## NeMo prompt gotcha
 
