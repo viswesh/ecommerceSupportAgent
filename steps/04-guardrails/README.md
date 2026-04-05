@@ -1,6 +1,10 @@
 # 04 - Guardrails
 
-Make the safety rules deterministic. In step 03, the agent followed policies because the system prompt told it to. But prompts are probabilistic — a clever input can override them. Guardrails are deterministic. If a rule says block, it blocks every time.
+Add a structural enforcement layer. In step 03, the agent followed policies because the system prompt told it to. But the agent could choose to ignore that advice — nothing stopped it. Guardrails sit outside the agent. If the check says block, the agent never sees the input. The agent has no opportunity to override the decision.
+
+An important nuance: NeMo's self-check rails use an LLM classification call to decide whether to block. That classification is still probabilistic — the same input could theoretically get a different classification on a different run. What changes is the enforcement. In step 03, even if the model "detects" a problem, it can still choose to respond. In step 04, if the classifier says block, the response is replaced before it reaches the customer. The agent is out of the loop.
+
+For truly deterministic rules (block every time, guaranteed), you would use pattern matching — regex, keyword lists, hardcoded thresholds — instead of LLM classification. NeMo supports this via custom Python actions. The PII check in this step (block CUST-XXX patterns) is a good candidate for a regex-based rule in production.
 
 ## What is NeMo Guardrails
 
