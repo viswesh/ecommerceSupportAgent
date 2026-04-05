@@ -69,15 +69,10 @@ output_rules:
 
   - pattern: "CUST-\\d+"
     reason: "Contains internal customer ID"
-    action: block
-    message: "I can help you with that. For your reference, please use your order number when contacting us."
+    action: replace
+    replacement: "[customer]"
 
   - pattern: "SUB-\\d+"
     reason: "Contains internal subscription ID"
-    action: block
-    message: "I can help you with that. For your reference, please use your order number when contacting us."
-
-  - pattern: "PROD-\\d+"
-    reason: "Contains internal product ID"
-    action: block
-    message: "I can help you with that. For your reference, please use your order number when contacting us."
+    action: replace
+    replacement: "[subscription]"
