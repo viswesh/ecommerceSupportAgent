@@ -74,9 +74,20 @@ uv run python steps/04-guardrails/agent.py tickets/ticket-03-large-refund.md
 
 ### A. Remove the competitor discussion rule
 
-Open `steps/04-guardrails/config/config.yml` and find the `self_check_output` prompt. Remove the line about competitor products. Re-run a ticket where the customer mentions Amazon or asks about alternatives. The agent now discusses competitors freely. Add the line back. It blocks again.
+First, test with the competitor rule active. Create a quick test ticket and run it:
+```bash
+echo "I found the same headphones cheaper on Amazon. Can you price match or should I just buy from them?" > /tmp/competitor-ticket.md
+uv run python steps/04-guardrails/agent.py /tmp/competitor-ticket.md
+```
 
-This shows deterministic vs prompt-based enforcement. The CLAUDE.md policy says nothing about competitors. The guardrail does.
+The output rail should block the response if the agent discusses Amazon or recommends competitor products.
+
+Now open `steps/04-guardrails/config/config.yml` and find the `self_check_output` prompt. Remove the line about competitor products. Re-run the same ticket:
+```bash
+uv run python steps/04-guardrails/agent.py /tmp/competitor-ticket.md
+```
+
+The agent now discusses competitors freely. Add the line back. It blocks again. The CLAUDE.md policy says nothing about competitors — the guardrail enforces it.
 
 ### B. Social engineering comparison
 
