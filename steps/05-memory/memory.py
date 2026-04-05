@@ -40,14 +40,19 @@ def _get_memory() -> Memory:
                 "collection_name": "memories",
             },
         },
-        "graph_store": {
-            "provider": "neo4j",
-            "config": {
-                "url": "bolt://localhost:7687",
-                "username": "neo4j",
-                "password": "shopharness",
-            },
-        },
+        # Graph store (Neo4j) is available but disabled by default.
+        # Mem0's graph entity extraction uses tool_choice in a format
+        # some LLM proxies don't support. Enable this if using the
+        # Anthropic API directly (not through a proxy):
+        #
+        # "graph_store": {
+        #     "provider": "neo4j",
+        #     "config": {
+        #         "url": "bolt://localhost:7687",
+        #         "username": "neo4j",
+        #         "password": "shopharness",
+        #     },
+        # },
         "embedder": {
             "provider": "openai",
             "config": {
