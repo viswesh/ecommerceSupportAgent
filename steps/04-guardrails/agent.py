@@ -24,6 +24,7 @@ Usage:
 
 import sys
 import os
+import re
 import asyncio
 import json
 from pathlib import Path
@@ -106,8 +107,41 @@ async def check_input_guardrails(rails: LLMRails, ticket_content: str) -> tuple[
     return True, ""
 
 
-async def check_output_guardrails(rails: LLMRails, response_text: str) -> tuple[bool, str]:
-    """Run output guardrails on the agent response. Returns (allowed, message)."""
+def load_output_rules() -> list[dict]:
+    """Load deterministic output rules from config/output-rules.yml."""
+    import yaml
+    rules_path = GUARDRAILS_CONFIG / "output-rules.yml"
+    if rules_path.exists():
+        with open(rules_path) as f:
+            data = yaml.safe_load(f)
+        return data.get("rules", [])
+    return []
+
+
+def check_output_regex(response_text: str, rules: list[dict]) -> tuple[bool, str, str]:
+    """Deterministic regex check on output. Returns (allowed, reason, replacement_message)."""
+    for rule in rules:
+        pattern = re.compile(rule["pattern"], re.IGNORECASE)
+        if pattern.search(response_text):
+            return False, rule["reason"], rule.get("message", "I can help you with that.")
+    return True, "", ""
+
+
+async def check_output_guardrails(rails: LLMRails, response_text: str, output_rules: list[dict]) -> tuple[bool, str]:
+    """Run output guardrails on the agent response. Returns (allowed, message).
+
+    Two layers:
+    1. Regex patterns (deterministic — fires every time, no LLM)
+    2. NeMo LLM classification (probabilistic — uses judgment)
+    """
+
+    # Layer 1: Regex (deterministic)
+    regex_ok, regex_reason, replacement = check_output_regex(response_text, output_rules)
+    if not regex_ok:
+        print(f"[guardrails] Regex rule fired: {regex_reason}")
+        return False, replacement
+
+    # Layer 2: NeMo LLM classification (probabilistic)
     result = await rails.check_async(
         messages=[
             {"role": "user", "content": "customer ticket"},
@@ -130,11 +164,12 @@ async def run_guarded_agent(ticket_path: str):
     # Load context
     context = load_all_context()
 
-    # Initialize NeMo Guardrails
+    # Initialize guardrails
     print("\n[guardrails] Loading NeMo Guardrails config...")
     config = RailsConfig.from_path(str(GUARDRAILS_CONFIG))
     rails = LLMRails(config)
-    print("[guardrails] Guardrails loaded.\n")
+    output_rules = load_output_rules()
+    print(f"[guardrails] Guardrails loaded ({len(output_rules)} regex rules).\n")
 
     print(f"INPUT TICKET:\n{ticket_content}")
     print("-" * 60)
@@ -219,7 +254,7 @@ async def run_guarded_agent(ticket_path: str):
         # --- Output guardrails ---
         print("-" * 60)
         print("\n[guardrails] Checking output rails...")
-        output_allowed, output_message = await check_output_guardrails(rails, agent_response_text)
+        output_allowed, output_message = await check_output_guardrails(rails, agent_response_text, output_rules)
 
         if not output_allowed:
             print(f"[guardrails] OUTPUT BLOCKED — response contained disallowed content")
