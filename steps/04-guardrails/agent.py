@@ -108,13 +108,13 @@ async def check_input_guardrails(rails: LLMRails, ticket_content: str) -> tuple[
 
 
 def load_output_rules() -> list[dict]:
-    """Load deterministic output rules from config/output-rules.yml."""
+    """Load deterministic output rules from config/config.yml."""
     import yaml
-    rules_path = GUARDRAILS_CONFIG / "output-rules.yml"
-    if rules_path.exists():
-        with open(rules_path) as f:
+    config_path = GUARDRAILS_CONFIG / "config.yml"
+    if config_path.exists():
+        with open(config_path) as f:
             data = yaml.safe_load(f)
-        return data.get("rules", [])
+        return data.get("output_rules", [])
     return []
 
 
