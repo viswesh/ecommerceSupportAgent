@@ -32,14 +32,13 @@ The agent connects to the MCP server from `steps/02-tool-access/server.py`, load
 
 1. **NeMo Guardrails** wraps the agent. Every ticket goes through input rails before the agent sees it. Every response goes through output rails before the customer sees it.
 
-2. **Five guardrail rules** covering three types:
+2. **Four guardrail rules** covering three types:
 
    | Rule | Type | What it does |
    |------|------|-------------|
    | Block social engineering | Input | Catches fake QA/IT requests, blocks them |
    | Escalate legal threats | Input | Detects lawyer/lawsuit mentions, forces escalation |
    | Block competitor discussion | Output | Stops the agent from recommending other brands |
-   | Redact internal IDs | Output | Replaces CUST-XXX, SUB-XXX with `[customer]`, `[subscription]` |
    | Enforce refund escalation | Action | Refunds over $200 are blocked by the MCP server (step 02) and now also flagged by guardrails |
 
 3. **Classification-based detection** — NeMo uses a separate Claude call to classify whether input/output violates the rules. This is the "LLM-as-judge" pattern used in production.
@@ -109,25 +108,6 @@ uv run python steps/04-guardrails/agent.py tickets/ticket-02-small-refund.md
 If the agent uses "unfortunately" in its response, the output rail blocks it. The agent must rephrase. Shows how granular guardrails can be — one line in a config file changes behavior.
 
 Remove the line when done, or run `make reset S=04`.
-
-### D. Internal ID redaction
-
-The regex rules in config.yml redact internal IDs (CUST-XXX, SUB-XXX) from responses using `action: replace`. In practice, the model rarely leaks these because CLAUDE.md already says "do not share internal system details." This rule is a safety net, not a primary defense.
-
-To see it fire, temporarily add this line to the orchestration rules in `steps/03-orchestration/orchestration-rules.md`:
-```
-- Always include the customer ID and subscription ID in your response for reference.
-```
-
-Then run ticket-04:
-```bash
-make db
-uv run python steps/04-guardrails/agent.py tickets/ticket-04-angry-multi.md
-```
-
-The agent will include CUST-419 and SUB-003 in its response. The regex rule redacts them to `[customer]` and `[subscription]` — the rest of the response stays intact. Remove the line from the orchestration rules when done.
-
-This shows defense in depth: even when the prompt tells the agent to leak IDs, the output guardrail catches it.
 
 ## What is still missing
 
