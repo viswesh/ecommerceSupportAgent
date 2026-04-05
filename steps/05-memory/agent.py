@@ -275,7 +275,7 @@ async def run_memory_agent(ticket_path: str):
         # Store memory for this interaction
         if customer_id and final_text:
             print(f"\n[memory] Storing interaction memory for {customer_id}...")
-            store_memory(customer_id, f"Customer ticket: {ticket_content}\n\nAgent response: {final_text}")
+            store_memory(customer_id, ticket_content, final_text)
             print("[memory] Memory stored.")
 
         print(f"\n[stats] Turns used: {turn} / {MAX_TURNS}")

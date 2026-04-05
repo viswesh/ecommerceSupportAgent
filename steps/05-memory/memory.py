@@ -101,12 +101,19 @@ def recall_memories(customer_id: str, ticket_content: str) -> str:
     return "\n".join(parts)
 
 
-def store_memory(customer_id: str, interaction_summary: str):
-    """Store facts from this interaction for future recall."""
+def store_memory(customer_id: str, ticket_content: str, agent_response: str):
+    """Store facts from this interaction for future recall.
+
+    Mem0 extracts facts from a user+assistant conversation pair.
+    Both sides are needed for good fact extraction.
+    """
     m = _get_memory()
 
     m.add(
-        messages=[{"role": "assistant", "content": interaction_summary}],
+        messages=[
+            {"role": "user", "content": ticket_content},
+            {"role": "assistant", "content": agent_response},
+        ],
         user_id=customer_id,
     )
 
