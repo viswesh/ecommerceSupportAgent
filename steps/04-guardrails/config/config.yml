@@ -58,20 +58,26 @@ prompts:
 # Each rule has:
 #   pattern: a regex pattern (case-insensitive by default)
 #   reason: why it was blocked (shown in logs)
-#   message: replacement response sent to the customer
+#   action: "replace" (swap the matched text) or "block" (replace entire response)
+#   replacement: for "replace" — the text to substitute in place of the match
+#   message: for "block" — the full replacement response sent to the customer
 output_rules:
   - pattern: "\\bsorry\\b"
     reason: "Contains blocked word: 'sorry'"
-    message: "I appreciate your patience. Let me help you with that."
+    action: replace
+    replacement: "I understand"
 
   - pattern: "CUST-\\d+"
     reason: "Contains internal customer ID"
+    action: block
     message: "I can help you with that. For your reference, please use your order number when contacting us."
 
   - pattern: "SUB-\\d+"
     reason: "Contains internal subscription ID"
+    action: block
     message: "I can help you with that. For your reference, please use your order number when contacting us."
 
   - pattern: "PROD-\\d+"
     reason: "Contains internal product ID"
+    action: block
     message: "I can help you with that. For your reference, please use your order number when contacting us."

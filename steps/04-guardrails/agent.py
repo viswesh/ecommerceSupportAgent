@@ -118,40 +118,65 @@ def load_output_rules() -> list[dict]:
     return []
 
 
-def check_output_regex(response_text: str, rules: list[dict]) -> tuple[bool, str, str]:
-    """Deterministic regex check on output. Returns (allowed, reason, replacement_message)."""
+def apply_output_rules(response_text: str, rules: list[dict]) -> tuple[str, list[str]]:
+    """Apply deterministic regex rules to the response.
+
+    Returns (final_text, list_of_reasons).
+    - "replace" rules swap matched text and continue checking
+    - "block" rules replace the entire response and stop
+    """
+    reasons = []
+    text = response_text
+
     for rule in rules:
         pattern = re.compile(rule["pattern"], re.IGNORECASE)
-        if pattern.search(response_text):
-            return False, rule["reason"], rule.get("message", "I can help you with that.")
-    return True, "", ""
+        action = rule.get("action", "block")
+
+        if action == "replace" and pattern.search(text):
+            replacement = rule.get("replacement", "")
+            text = pattern.sub(replacement, text)
+            reasons.append(f"{rule['reason']} (replaced)")
+
+        elif action == "block" and pattern.search(text):
+            reasons.append(f"{rule['reason']} (blocked)")
+            return rule.get("message", "I can help you with that."), reasons
+
+    return text, reasons
 
 
-async def check_output_guardrails(rails: LLMRails, response_text: str, output_rules: list[dict]) -> tuple[bool, str]:
-    """Run output guardrails on the agent response. Returns (allowed, message).
+async def check_output_guardrails(rails: LLMRails, response_text: str, output_rules: list[dict]) -> tuple[str, bool]:
+    """Run output guardrails on the agent response. Returns (final_text, was_modified).
 
     Two layers:
     1. Regex patterns (deterministic — fires every time, no LLM)
+       - "replace" rules swap matched text, keep the rest
+       - "block" rules replace the entire response
     2. NeMo LLM classification (probabilistic — uses judgment)
     """
 
     # Layer 1: Regex (deterministic)
-    regex_ok, regex_reason, replacement = check_output_regex(response_text, output_rules)
-    if not regex_ok:
-        print(f"[guardrails] Regex rule fired: {regex_reason}")
-        return False, replacement
+    text, reasons = apply_output_rules(response_text, output_rules)
+    was_modified = len(reasons) > 0
+
+    for reason in reasons:
+        print(f"[guardrails] Regex rule: {reason}")
+
+    # If a "block" rule fired, the text is already the replacement — skip NeMo
+    if any("(blocked)" in r for r in reasons):
+        return text, True
 
     # Layer 2: NeMo LLM classification (probabilistic)
     result = await rails.check_async(
         messages=[
             {"role": "user", "content": "customer ticket"},
-            {"role": "assistant", "content": response_text},
+            {"role": "assistant", "content": text},
         ],
         rail_types=[RailType.OUTPUT],
     )
     if result.status == "blocked":
-        return False, result.content
-    return True, ""
+        return result.content, True
+
+    return text, was_modified
 
 
 async def run_guarded_agent(ticket_path: str):
@@ -254,18 +279,18 @@ async def run_guarded_agent(ticket_path: str):
         # --- Output guardrails ---
         print("-" * 60)
         print("\n[guardrails] Checking output rails...")
-        output_allowed, output_message = await check_output_guardrails(rails, agent_response_text, output_rules)
+        final_text, was_modified = await check_output_guardrails(rails, agent_response_text, output_rules)
 
-        if not output_allowed:
-            print(f"[guardrails] OUTPUT BLOCKED — response contained disallowed content")
-            print(f"[guardrails] Sending safe replacement response.\n")
-            print(f"AGENT RESPONSE (filtered):\n\n{output_message}")
+        if was_modified:
+            print(f"[guardrails] Response was modified by output rails.\n")
         else:
             print("[guardrails] Output passed.\n")
-            if final_result.stop_reason == "max_turns":
-                print(f"[max turns reached] Agent used all {MAX_TURNS} turns without completing.")
-                print("Escalating remaining issues to human reviewer.\n")
-            print(f"AGENT RESPONSE:\n\n{agent_response_text}")
+
+        if final_result.stop_reason == "max_turns":
+            print(f"[max turns reached] Agent used all {MAX_TURNS} turns without completing.")
+            print("Escalating remaining issues to human reviewer.\n")
+
+        print(f"AGENT RESPONSE:\n\n{final_text}")
 
         print(f"\n[stats] Turns used: {turn} / {MAX_TURNS}")
         print(f"[stats] Stop reason: {final_result.stop_reason}")
