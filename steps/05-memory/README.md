@@ -79,21 +79,20 @@ Mem0 stores conversation facts in pgvector (the same database used for RAG). Aft
 
 Follow these steps in order to see memory in action:
 
-**Step 1: Run ticket-02 for Sarah (first time)**
+**Step 1: Reset everything and run ticket-02 for Sarah (first time)**
 ```bash
 make db
 uv run python steps/05-memory/agent.py tickets/ticket-02-small-refund.md
 ```
 Watch for `[memory] No past interactions found`. The agent processes the refund and stores the interaction.
 
-**Step 2: Run ticket-02 again (second time)**
+**Step 2: Run ticket-02 again immediately (no `make db`)**
 ```bash
-make db
 uv run python steps/05-memory/agent.py tickets/ticket-02-small-refund.md
 ```
-`make db` resets the SQLite database (so the refund can be processed again) but does NOT clear Mem0 memories — those live in the PostgreSQL container, which is separate. The memory from step 1 is still there.
+Do NOT run `make db` — we want both databases to stay consistent. The SQLite database still shows the refund from step 1, and Mem0 remembers the interaction.
 
-Watch for `[memory] Found past interactions`. The agent now knows Sarah contacted support before. The context is larger (memories were added to the system prompt).
+Watch for `[memory] Found past interactions`. The agent recalls the previous interaction, sees the refund was already processed in the database, and tells Sarah it was already handled. Both data sources agree.
 
 **Step 3: Run ticket-04 for Alex**
 ```bash
