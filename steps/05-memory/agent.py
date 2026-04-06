@@ -29,8 +29,13 @@ import os
 import re
 import asyncio
 import json
+import logging
 from pathlib import Path
 from dotenv import load_dotenv
+
+# Suppress connection pool shutdown warnings (cosmetic, not an error)
+logging.getLogger("neo4j").setLevel(logging.CRITICAL)
+logging.getLogger("psycopg.pool").setLevel(logging.CRITICAL)
 from nemoguardrails import RailsConfig, LLMRails
 from nemoguardrails.rails.llm.options import RailType
 from claude_agent_sdk import (
