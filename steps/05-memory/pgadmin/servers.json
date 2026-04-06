@@ -1,0 +1,14 @@
+{
+  "Servers": {
+    "1": {
+      "Name": "ShopHarness Memory",
+      "Group": "Servers",
+      "Host": "postgres",
+      "Port": 5432,
+      "MaintenanceDB": "mem0",
+      "Username": "mem0",
+      "Password": "mem0",
+      "SSLMode": "prefer"
+    }
+  }
+}

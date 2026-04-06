@@ -24,7 +24,7 @@ If port 5432 is already in use, the docker-compose uses port 5434 for PostgreSQL
 
 ```
 steps/05-memory/
-  docker-compose.yml     PostgreSQL+pgvector container
+  docker-compose.yml     PostgreSQL+pgvector and pgAdmin containers
   embed_kb.py            Script to embed knowledge base articles into pgvector
   rag.py                 RAG module: search_knowledge_base(query, top_k)
   memory.py              Mem0 wrapper: recall_memories(), store_memory()
@@ -114,6 +114,18 @@ We run `make db` here because this is a different customer (Alex, not Sarah). It
 Watch for `[memory] No past interactions found`. Alex says this is the "THIRD time" contacting support, but the agent has no memory of the previous contacts.
 
 **Why the gap:** Memory only knows what it has seen through this step. Alex's previous contacts (TKT-001 through TKT-003) are in the SQLite database but were never processed through step 05, so Mem0 has no record of them. In production, you would seed Mem0 from historical data during migration.
+
+## Viewing memories in pgAdmin
+
+Open **http://localhost:5050** in your browser. pgAdmin is pre-configured to connect to the ShopHarness memory database.
+
+1. In the left sidebar, expand: **ShopHarness Memory > Databases > mem0 > Schemas > public > Tables**
+2. Right-click the **memories** table > **View/Edit Data > All Rows**
+3. You'll see every memory Mem0 has stored — the extracted fact, the customer ID (`user_id` column), and when it was created
+
+This is the "aha moment" — you can see all the facts the agent has learned about each customer, stored as rows in PostgreSQL. Run a few tickets, then refresh the pgAdmin view to see new memories appear.
+
+The **kb_articles** table shows the embedded knowledge base articles used for RAG.
 
 ## Experiments
 
