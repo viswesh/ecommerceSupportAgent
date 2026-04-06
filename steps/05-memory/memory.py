@@ -104,15 +104,29 @@ def recall_memories(customer_id: str, ticket_content: str) -> str:
 def store_memory(customer_id: str, ticket_content: str, agent_response: str):
     """Store facts from this interaction for future recall.
 
-    Mem0 extracts facts from a user+assistant conversation pair.
-    Both sides are needed for good fact extraction.
+    Two separate add() calls:
+    1. The conversation — Mem0 extracts facts about the customer
+    2. An explicit action summary — so the action taken is also remembered
+
+    Mem0 focuses on learning about the user, so it may skip assistant
+    actions from conversations. The second call ensures actions are stored.
     """
     m = _get_memory()
 
+    # Store the conversation (Mem0 extracts customer facts)
     m.add(
         messages=[
             {"role": "user", "content": ticket_content},
             {"role": "assistant", "content": agent_response},
+        ],
+        user_id=customer_id,
+    )
+
+    # Store the action explicitly (Mem0 would otherwise skip this)
+    m.add(
+        messages=[
+            {"role": "user", "content": f"What happened in the support interaction with {customer_id}?"},
+            {"role": "assistant", "content": f"The agent handled the following ticket:\n{ticket_content}\n\nAction taken:\n{agent_response}"},
         ],
         user_id=customer_id,
     )
