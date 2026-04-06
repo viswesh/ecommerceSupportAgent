@@ -122,7 +122,7 @@ Watch for `[memory] No past interactions found`. Alex says this is the "THIRD ti
 Run the same ticket against step 04 and step 05:
 ```bash
 uv run python steps/04-guardrails/agent.py tickets/ticket-06-product-question.md 2>&1 | grep "Total context"
-uv run python steps/05-memory/agent.py tickets/ticket-06-product-question.md 2>&1 | grep "context"
+uv run python steps/05-memory/agent.py tickets/ticket-06-product-question.md 2>&1 | grep "Total context"
 ```
 
 Step 04 loads all articles (~14k chars). Step 05 loads only the relevant ones (~7k chars). With 1,000 articles instead of 10, this difference would be massive.
