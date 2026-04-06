@@ -42,12 +42,12 @@ Step 01 loads all 10 knowledge base articles into every request (~4,000 tokens).
 
 ### The solution
 
-Embed the articles in pgvector (a PostgreSQL extension for vector similarity search). When a ticket comes in, embed the ticket text, search pgvector for the closest articles, and load only those. The context is smaller and more focused.
+Embed the articles in pgvector (a PostgreSQL extension for vector similarity search). When a ticket comes in, convert it to a vector (in memory, not stored) and search pgvector for the closest matching articles. Load only those into the prompt. The context is smaller and more focused.
 
 ### How it works
 
 1. `embed_kb.py` reads each article, calls the embedding model (text-embedding-3-small via your LiteLLM proxy), and stores the article + embedding in pgvector.
-2. When the agent processes a ticket, `rag.py` embeds the ticket text, searches pgvector for the 2 most similar articles, and returns them.
+2. When the agent processes a ticket, `rag.py` converts the ticket text to a vector (temporarily, not stored in the database), searches pgvector for the 2 most similar articles, and returns them.
 3. The agent's system prompt includes only those 2 articles instead of all 10.
 
 ### Run it
