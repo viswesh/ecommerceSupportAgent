@@ -1,6 +1,6 @@
 # 05 - Memory + RAG
 
-Two capabilities sharing one infrastructure. Part 1 upgrades the knowledge base from "load everything" to semantic search. Part 2 gives the agent memory of past interactions.
+Up to now, the agent loads every knowledge base article into every request and forgets everything between tickets. This step fixes both problems. Part 1 adds RAG so the agent searches for relevant articles instead of loading all of them. Part 2 adds Mem0 so the agent remembers past interactions with the same customer. Both use pgvector (a PostgreSQL extension for vector similarity search), sharing the same infrastructure.
 
 ## Prerequisites
 
