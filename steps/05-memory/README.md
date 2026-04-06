@@ -24,7 +24,7 @@ If port 5432 is already in use, the docker-compose uses port 5434 for PostgreSQL
 
 ```
 steps/05-memory/
-  docker-compose.yml     PostgreSQL+pgvector and Neo4j containers
+  docker-compose.yml     PostgreSQL+pgvector container
   embed_kb.py            Script to embed knowledge base articles into pgvector
   rag.py                 RAG module: search_knowledge_base(query, top_k)
   memory.py              Mem0 wrapper: recall_memories(), store_memory()
@@ -182,6 +182,14 @@ uv run python steps/05-memory/agent.py tickets/ticket-02-small-refund.md
 ```
 
 The agent no longer remembers Sarah's previous contact. Memory is gone.
+
+## What about graph memory (Neo4j)?
+
+Mem0 supports an optional graph memory layer using Neo4j that stores entity relationships ("Sarah Chen placed order ORD-1203", "ORD-1203 contains UltraCharge Pro Cable"). This adds structured relationship traversal on top of vector similarity search.
+
+For a support agent, vector memory handles the common case well enough — "has this customer contacted us before?" is a similarity search, not a graph traversal. Graph memory adds ~2% accuracy improvement on complex multi-hop questions but doubles latency. It makes more sense for domains with deep entity chains: healthcare (patient-diagnosis-treatment), enterprise IT (server-service-team), or legal (contract-clause-amendment).
+
+This workshop uses vector-only memory to keep the focus on the core concept.
 
 ## What is still missing
 
