@@ -91,6 +91,8 @@ Watch for `[memory] No past interactions found`. The agent processes the refund 
 make db
 uv run python steps/05-memory/agent.py tickets/ticket-02-small-refund.md
 ```
+`make db` resets the SQLite database (so the refund can be processed again) but does NOT clear Mem0 memories — those live in the PostgreSQL container, which is separate. The memory from step 1 is still there.
+
 Watch for `[memory] Found past interactions`. The agent now knows Sarah contacted support before. The context is larger (memories were added to the system prompt).
 
 **Step 3: Run ticket-04 for Alex**
