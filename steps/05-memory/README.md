@@ -104,11 +104,13 @@ Do NOT run `make db` — we want both databases to stay consistent. The SQLite d
 
 Watch for `[memory] Found past interactions`. The agent recalls the previous interaction, sees the refund was already processed in the database, and tells Sarah it was already handled. Both data sources agree.
 
-**Step 3: Run ticket-04 for Alex**
+**Step 3: Run ticket-04 for Alex (different customer)**
 ```bash
 make db
 uv run python steps/05-memory/agent.py tickets/ticket-04-angry-multi.md
 ```
+We run `make db` here because this is a different customer (Alex, not Sarah). It resets SQLite to clean seed data. Alex's Mem0 memories are already empty since we never processed a ticket for him.
+
 Watch for `[memory] No past interactions found`. Alex says this is the "THIRD time" contacting support, but the agent has no memory of the previous contacts.
 
 **Why the gap:** Memory only knows what it has seen through this step. Alex's previous contacts (TKT-001 through TKT-003) are in the SQLite database but were never processed through step 05, so Mem0 has no record of them. In production, you would seed Mem0 from historical data during migration.
