@@ -28,6 +28,7 @@ steps/05-memory/
   embed_kb.py            Script to embed knowledge base articles into pgvector
   rag.py                 RAG module: search_knowledge_base(query, top_k)
   memory.py              Mem0 wrapper: recall_memories(), store_memory()
+  list-memories.py       View stored memories for a customer
   agent.py               Agent with RAG + memory + guardrails + orchestration + tools
   README.md              This file
 ```
@@ -85,6 +86,15 @@ make db
 uv run python steps/05-memory/agent.py tickets/ticket-02-small-refund.md
 ```
 Watch for `[memory] No past interactions found`. The agent processes the refund and stores the interaction.
+
+**Between steps: view what was stored**
+```bash
+uv run python steps/05-memory/list-memories.py CUST-142
+```
+You should see the facts Mem0 extracted from the interaction — things like "Received UltraCharge Pro Cable from order ORD-1203", "Cable was defective", "Requested a refund". Run without a customer ID to see all customers with memories:
+```bash
+uv run python steps/05-memory/list-memories.py
+```
 
 **Step 2: Run ticket-02 again immediately (no `make db`)**
 ```bash
