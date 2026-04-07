@@ -175,16 +175,9 @@ The agent finds and answers from the new article. No code changes — just a mar
 
 ### C. Clear memories and re-run
 
-After running ticket-02 twice (so memories exist), clear them:
+After running ticket-02 twice (so memories exist), clear Sarah's memories:
 ```bash
-uv run python -c "
-import importlib.util
-spec = importlib.util.spec_from_file_location('memory', 'steps/05-memory/memory.py')
-mem = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(mem)
-mem.clear_memories('CUST-142')
-print('Memories cleared for CUST-142')
-"
+uv run python steps/05-memory/list-memories.py --clear CUST-142
 ```
 
 Run ticket-02 again:
@@ -194,6 +187,30 @@ uv run python steps/05-memory/agent.py tickets/ticket-02-small-refund.md
 ```
 
 The agent no longer remembers Sarah's previous contact. Memory is gone.
+
+## Managing memories
+
+View all customers with memories:
+```bash
+uv run python steps/05-memory/list-memories.py
+```
+
+View memories for one customer:
+```bash
+uv run python steps/05-memory/list-memories.py CUST-142
+```
+
+Clear memories for one customer:
+```bash
+uv run python steps/05-memory/list-memories.py --clear CUST-142
+```
+
+Clear all memories (fresh start):
+```bash
+uv run python steps/05-memory/list-memories.py --clear
+```
+
+You can also view memories in pgAdmin at **http://localhost:5050** — browse to **Databases > mem0 > Schemas > public > Tables > memories** and right-click **View/Edit Data > All Rows**.
 
 ## What about graph memory (Neo4j)?
 
