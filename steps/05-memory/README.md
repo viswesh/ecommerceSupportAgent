@@ -123,7 +123,17 @@ Open **http://localhost:5050** in your browser. pgAdmin is pre-configured to con
 2. Right-click the **memories** table > **View/Edit Data > All Rows**
 3. You'll see every memory Mem0 has stored — the extracted fact, the customer ID (`user_id` column), and when it was created
 
-This is the "aha moment" — you can see all the facts the agent has learned about each customer, stored as rows in PostgreSQL. Run a few tickets, then refresh the pgAdmin view to see new memories appear.
+Or use the Query Tool (**Tools > Query Tool**) and run:
+```sql
+SELECT memory, created_at 
+FROM public.memories 
+WHERE user_id = 'CUST-556'
+ORDER BY created_at;
+```
+
+This shows all the facts the agent learned about one customer from a single interaction. Mem0 breaks down each interaction into atomic facts — "Bought X500 headphones", "Asked about warranty", "Name is Priya Patel" — each stored as its own row with its own embedding vector.
+
+Run a few tickets, then refresh the query to see new memories appear. Change the `user_id` filter to see different customers.
 
 The **kb_articles** table shows the embedded knowledge base articles used for RAG.
 
