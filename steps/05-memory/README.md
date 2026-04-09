@@ -123,16 +123,7 @@ Open **http://localhost:5050** in your browser. pgAdmin is pre-configured to con
 2. Right-click the **memories** table > **View/Edit Data > All Rows**
 3. You'll see every memory Mem0 has stored — the extracted fact, the customer ID (`user_id` column), and when it was created
 
-Or use the Query Tool (**Tools > Query Tool**) and run:
-```sql
-SELECT 
-  payload->>'user_id' AS customer,
-  payload->>'data' AS memory,
-  payload->>'created_at' AS created_at
-FROM public.memories 
-WHERE payload->>'user_id' = 'CUST-556'
-ORDER BY payload->>'created_at';
-```
+Or use the Query Tool (**Tools > Query Tool**). Open `steps/05-memory/view-memories.sql` in your editor, copy the query from there, and paste it into pgAdmin. Copying from this file avoids smart-quote issues that happen when copying from rendered markdown.
 
 This shows all the facts the agent learned about one customer from a single interaction. Mem0 breaks down each interaction into atomic facts — "Bought X500 headphones", "Asked about warranty", "Name is Priya Patel" — each stored as its own row with its own embedding vector.
 
