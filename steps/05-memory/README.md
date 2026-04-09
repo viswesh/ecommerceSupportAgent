@@ -167,10 +167,19 @@ Or query pgvector directly with psql or pgAdmin:
 -- Connect to: postgresql://mem0:mem0@localhost:5434/mem0
 
 -- View all memories
-SELECT id, memory, user_id, created_at FROM memories ORDER BY created_at DESC;
+SELECT payload->>'user_id' AS customer,
+       payload->>'data' AS memory,
+       payload->>'created_at' AS created_at
+FROM public.memories
+ORDER BY payload->>'created_at' DESC;
 
 -- View memories for a specific customer
-SELECT id, memory, created_at FROM memories WHERE user_id = 'CUST-142';
+SELECT payload->>'user_id' AS customer,
+       payload->>'data' AS memory,
+       payload->>'created_at' AS created_at
+FROM public.memories
+WHERE payload->>'user_id' = 'CUST-142'
+ORDER BY payload->>'created_at';
 
 -- View embedded knowledge base articles
 SELECT id, filename, length(content) as chars FROM kb_articles ORDER BY filename;
