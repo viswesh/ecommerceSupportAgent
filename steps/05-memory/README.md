@@ -125,10 +125,13 @@ Open **http://localhost:5050** in your browser. pgAdmin is pre-configured to con
 
 Or use the Query Tool (**Tools > Query Tool**) and run:
 ```sql
-SELECT memory, created_at 
+SELECT 
+  payload->>'user_id' AS customer,
+  payload->>'data' AS memory,
+  payload->>'created_at' AS created_at
 FROM public.memories 
-WHERE user_id = 'CUST-556'
-ORDER BY created_at;
+WHERE payload->>'user_id' = 'CUST-556'
+ORDER BY payload->>'created_at';
 ```
 
 This shows all the facts the agent learned about one customer from a single interaction. Mem0 breaks down each interaction into atomic facts — "Bought X500 headphones", "Asked about warranty", "Name is Priya Patel" — each stored as its own row with its own embedding vector.
