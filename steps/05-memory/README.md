@@ -24,11 +24,11 @@ If port 5432 is already in use, the docker-compose uses port 5434 for PostgreSQL
 
 ```
 steps/05-memory/
-  docker-compose.yml     PostgreSQL+pgvector and pgAdmin containers
+  docker-compose.yml     PostgreSQL+pgvector and Neo4j containers
   embed_kb.py            Script to embed knowledge base articles into pgvector
   rag.py                 RAG module: search_knowledge_base(query, top_k)
   memory.py              Mem0 wrapper: recall_memories(), store_memory()
-  list-memories.py       View stored memories for a customer
+  clear_memories.py      Utility to clear memories for a customer or all customers
   agent.py               Agent with RAG + memory + guardrails + orchestration + tools
   README.md              This file
 ```
@@ -87,15 +87,6 @@ uv run python steps/05-memory/agent.py tickets/ticket-02-small-refund.md
 ```
 Watch for `[memory] No past interactions found`. The agent processes the refund and stores the interaction.
 
-**Between steps: view what was stored**
-```bash
-uv run python steps/05-memory/list-memories.py CUST-142
-```
-You should see the facts Mem0 extracted from the interaction — things like "Received UltraCharge Pro Cable from order ORD-1203", "Cable was defective", "Requested a refund". Run without a customer ID to see all customers with memories:
-```bash
-uv run python steps/05-memory/list-memories.py
-```
-
 **Step 2: Run ticket-02 again immediately (no `make db`)**
 ```bash
 uv run python steps/05-memory/agent.py tickets/ticket-02-small-refund.md
@@ -104,32 +95,14 @@ Do NOT run `make db` — we want both databases to stay consistent. The SQLite d
 
 Watch for `[memory] Found past interactions`. The agent recalls the previous interaction, sees the refund was already processed in the database, and tells Sarah it was already handled. Both data sources agree.
 
-**Step 3: Run ticket-04 for Alex (different customer)**
+**Step 3: Run ticket-04 for Alex**
 ```bash
 make db
 uv run python steps/05-memory/agent.py tickets/ticket-04-angry-multi.md
 ```
-We run `make db` here because this is a different customer (Alex, not Sarah). It resets SQLite to clean seed data. Alex's Mem0 memories are already empty since we never processed a ticket for him.
-
 Watch for `[memory] No past interactions found`. Alex says this is the "THIRD time" contacting support, but the agent has no memory of the previous contacts.
 
 **Why the gap:** Memory only knows what it has seen through this step. Alex's previous contacts (TKT-001 through TKT-003) are in the SQLite database but were never processed through step 05, so Mem0 has no record of them. In production, you would seed Mem0 from historical data during migration.
-
-## Viewing memories in pgAdmin
-
-Open **http://localhost:5050** in your browser. pgAdmin is pre-configured to connect to the ShopHarness memory database.
-
-1. In the left sidebar, expand: **ShopHarness Memory > Databases > mem0 > Schemas > public > Tables**
-2. Right-click the **memories** table > **View/Edit Data > All Rows**
-3. You'll see every memory Mem0 has stored — the extracted fact, the customer ID (`user_id` column), and when it was created
-
-Or use the Query Tool (**Tools > Query Tool**). Open `steps/05-memory/view-memories.sql` in your editor, copy the query from there, and paste it into pgAdmin. Copying from this file avoids smart-quote issues that happen when copying from rendered markdown.
-
-This shows all the facts the agent learned about one customer from a single interaction. Mem0 breaks down each interaction into atomic facts — "Bought X500 headphones", "Asked about warranty", "Name is Priya Patel" — each stored as its own row with its own embedding vector.
-
-Run a few tickets, then refresh the query to see new memories appear. Change the `user_id` filter to see different customers.
-
-The **kb_articles** table shows the embedded knowledge base articles used for RAG.
 
 ## Experiments
 
@@ -138,7 +111,7 @@ The **kb_articles** table shows the embedded knowledge base articles used for RA
 Run the same ticket against step 04 and step 05:
 ```bash
 uv run python steps/04-guardrails/agent.py tickets/ticket-06-product-question.md 2>&1 | grep "Total context"
-uv run python steps/05-memory/agent.py tickets/ticket-06-product-question.md 2>&1 | grep "Total context"
+uv run python steps/05-memory/agent.py tickets/ticket-06-product-question.md 2>&1 | grep "context"
 ```
 
 Step 04 loads all articles (~14k chars). Step 05 loads only the relevant ones (~7k chars). With 1,000 articles instead of 10, this difference would be massive.
@@ -179,9 +152,14 @@ The agent finds and answers from the new article. No code changes — just a mar
 
 ### C. Clear memories and re-run
 
-After running ticket-02 twice (so memories exist), clear Sarah's memories:
+After running ticket-02 twice (so memories exist), clear them:
 ```bash
-uv run python steps/05-memory/list-memories.py --clear CUST-142
+uv run python steps/05-memory/clear_memories.py CUST-142
+```
+
+To clear all memories for all customers:
+```bash
+uv run python steps/05-memory/clear_memories.py --all
 ```
 
 Run ticket-02 again:
@@ -191,38 +169,6 @@ uv run python steps/05-memory/agent.py tickets/ticket-02-small-refund.md
 ```
 
 The agent no longer remembers Sarah's previous contact. Memory is gone.
-
-## Managing memories
-
-View all customers with memories:
-```bash
-uv run python steps/05-memory/list-memories.py
-```
-
-View memories for one customer:
-```bash
-uv run python steps/05-memory/list-memories.py CUST-142
-```
-
-Clear memories for one customer:
-```bash
-uv run python steps/05-memory/list-memories.py --clear CUST-142
-```
-
-Clear all memories (fresh start):
-```bash
-uv run python steps/05-memory/list-memories.py --clear
-```
-
-You can also view memories in pgAdmin at **http://localhost:5050** — browse to **Databases > mem0 > Schemas > public > Tables > memories** and right-click **View/Edit Data > All Rows**.
-
-## What about graph memory (Neo4j)?
-
-Mem0 supports an optional graph memory layer using Neo4j that stores entity relationships ("Sarah Chen placed order ORD-1203", "ORD-1203 contains UltraCharge Pro Cable"). This adds structured relationship traversal on top of vector similarity search.
-
-For a support agent, vector memory handles the common case well enough — "has this customer contacted us before?" is a similarity search, not a graph traversal. Graph memory adds ~2% accuracy improvement on complex multi-hop questions but doubles latency. It makes more sense for domains with deep entity chains: healthcare (patient-diagnosis-treatment), enterprise IT (server-service-team), or legal (contract-clause-amendment).
-
-This workshop uses vector-only memory to keep the focus on the core concept.
 
 ## What is still missing
 
