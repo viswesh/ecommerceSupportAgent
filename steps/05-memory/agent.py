@@ -30,21 +30,12 @@ import re
 import asyncio
 import json
 import logging
-import warnings
-
-logging.getLogger("neo4j").setLevel(logging.CRITICAL)
-logging.getLogger("psycopg.pool").setLevel(logging.CRITICAL)
-
-# The Agent SDK captures stdout. Redirect print to stderr so output is visible.
-import builtins
-_original_print = builtins.print
-def print(*args, **kwargs):
-    kwargs.setdefault("file", sys.stderr)
-    kwargs.setdefault("flush", True)
-    _original_print(*args, **kwargs)
-
 from pathlib import Path
 from dotenv import load_dotenv
+
+# Suppress connection pool shutdown warnings (cosmetic, not an error)
+logging.getLogger("neo4j").setLevel(logging.CRITICAL)
+logging.getLogger("psycopg.pool").setLevel(logging.CRITICAL)
 from nemoguardrails import RailsConfig, LLMRails
 from nemoguardrails.rails.llm.options import RailType
 from claude_agent_sdk import (
@@ -343,4 +334,3 @@ Next step: steps/06-cost-controls/README.md
 
 if __name__ == "__main__":
     main()
-    os._exit(0)  # Force exit to avoid hanging on background thread cleanup

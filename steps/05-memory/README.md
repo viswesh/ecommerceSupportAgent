@@ -28,7 +28,6 @@ steps/05-memory/
   embed_kb.py            Script to embed knowledge base articles into pgvector
   rag.py                 RAG module: search_knowledge_base(query, top_k)
   memory.py              Mem0 wrapper: recall_memories(), store_memory()
-  clear_memories.py      Utility to clear memories for a customer or all customers
   agent.py               Agent with RAG + memory + guardrails + orchestration + tools
   README.md              This file
 ```
@@ -150,51 +149,18 @@ uv run python steps/05-memory/agent.py /tmp/a100-ticket.md
 
 The agent finds and answers from the new article. No code changes — just a markdown file and a re-embed.
 
-### C. View stored memories
-
-After running ticket-02, check what Mem0 actually stored:
-```bash
-uv run python -c "
-import sys; sys.path.insert(0, 'steps/05-memory')
-from memory import list_all_memories
-for m in list_all_memories('CUST-142'):
-    print(f'  - {m[\"memory\"]}')
-"
-```
-
-Or query pgvector directly with psql or pgAdmin:
-```sql
--- Connect to: postgresql://mem0:mem0@localhost:5434/mem0
-
--- View all memories
-SELECT payload->>'user_id' AS customer,
-       payload->>'data' AS memory,
-       payload->>'created_at' AS created_at
-FROM public.memories
-ORDER BY payload->>'created_at' DESC;
-
--- View memories for a specific customer
-SELECT payload->>'user_id' AS customer,
-       payload->>'data' AS memory,
-       payload->>'created_at' AS created_at
-FROM public.memories
-WHERE payload->>'user_id' = 'CUST-142'
-ORDER BY payload->>'created_at';
-
--- View embedded knowledge base articles
-SELECT id, filename, length(content) as chars FROM kb_articles ORDER BY filename;
-```
-
-### D. Clear memories and re-run
+### C. Clear memories and re-run
 
 After running ticket-02 twice (so memories exist), clear them:
 ```bash
-uv run python steps/05-memory/clear_memories.py CUST-142
-```
-
-To clear all memories for all customers:
-```bash
-uv run python steps/05-memory/clear_memories.py --all
+uv run python -c "
+import importlib.util
+spec = importlib.util.spec_from_file_location('memory', 'steps/05-memory/memory.py')
+mem = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(mem)
+mem.clear_memories('CUST-142')
+print('Memories cleared for CUST-142')
+"
 ```
 
 Run ticket-02 again:

@@ -40,6 +40,19 @@ def _get_memory() -> Memory:
                 "collection_name": "memories",
             },
         },
+        # Graph store (Neo4j) is available but disabled by default.
+        # Mem0's graph entity extraction uses tool_choice in a format
+        # some LLM proxies don't support. Enable this if using the
+        # Anthropic API directly (not through a proxy):
+        #
+        # "graph_store": {
+        #     "provider": "neo4j",
+        #     "config": {
+        #         "url": "bolt://localhost:7687",
+        #         "username": "neo4j",
+        #         "password": "shopharness",
+        #     },
+        # },
         "embedder": {
             "provider": "openai",
             "config": {
@@ -91,21 +104,15 @@ def recall_memories(customer_id: str, ticket_content: str) -> str:
 def store_memory(customer_id: str, ticket_content: str, agent_response: str):
     """Store facts from this interaction for future recall.
 
-    Mem0 extracts facts primarily from the user role. We frame both
-    the ticket and the resolution as user messages so Mem0 captures
-    both what the customer said AND what action was taken.
+    Mem0 extracts facts from a user+assistant conversation pair.
+    Both sides are needed for good fact extraction.
     """
     m = _get_memory()
 
-    # Frame the entire interaction as facts to remember
-    summary = (
-        f"Customer ticket: {ticket_content}\n\n"
-        f"Resolution: {agent_response}"
-    )
-
     m.add(
         messages=[
-            {"role": "user", "content": summary},
+            {"role": "user", "content": ticket_content},
+            {"role": "assistant", "content": agent_response},
         ],
         user_id=customer_id,
     )

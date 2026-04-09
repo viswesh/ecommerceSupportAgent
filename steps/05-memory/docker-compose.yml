@@ -15,20 +15,21 @@ services:
       timeout: 5s
       retries: 5
 
-  pgadmin:
-    image: dpage/pgadmin4
+  neo4j:
+    image: neo4j:5
     environment:
-      PGADMIN_DEFAULT_EMAIL: admin@shopharness.com
-      PGADMIN_DEFAULT_PASSWORD: admin
-      PGADMIN_CONFIG_SERVER_MODE: "False"
-      PGADMIN_CONFIG_MASTER_PASSWORD_REQUIRED: "False"
+      NEO4J_AUTH: neo4j/shopharness
     ports:
-      - "5050:80"
+      - "7474:7474"
+      - "7687:7687"
     volumes:
-      - ./pgadmin/servers.json:/pgadmin4/servers.json:ro
-    depends_on:
-      postgres:
-        condition: service_healthy
+      - neo4jdata:/data
+    healthcheck:
+      test: ["CMD-SHELL", "neo4j status || exit 1"]
+      interval: 10s
+      timeout: 10s
+      retries: 5
 
 volumes:
   pgdata:
+  neo4jdata:
