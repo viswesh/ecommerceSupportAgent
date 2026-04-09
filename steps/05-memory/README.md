@@ -150,7 +150,33 @@ uv run python steps/05-memory/agent.py /tmp/a100-ticket.md
 
 The agent finds and answers from the new article. No code changes — just a markdown file and a re-embed.
 
-### C. Clear memories and re-run
+### C. View stored memories
+
+After running ticket-02, check what Mem0 actually stored:
+```bash
+uv run python -c "
+import sys; sys.path.insert(0, 'steps/05-memory')
+from memory import list_all_memories
+for m in list_all_memories('CUST-142'):
+    print(f'  - {m[\"memory\"]}')
+"
+```
+
+Or query pgvector directly with psql or pgAdmin:
+```sql
+-- Connect to: postgresql://mem0:mem0@localhost:5434/mem0
+
+-- View all memories
+SELECT id, memory, user_id, created_at FROM memories ORDER BY created_at DESC;
+
+-- View memories for a specific customer
+SELECT id, memory, created_at FROM memories WHERE user_id = 'CUST-142';
+
+-- View embedded knowledge base articles
+SELECT id, filename, length(content) as chars FROM kb_articles ORDER BY filename;
+```
+
+### D. Clear memories and re-run
 
 After running ticket-02 twice (so memories exist), clear them:
 ```bash
