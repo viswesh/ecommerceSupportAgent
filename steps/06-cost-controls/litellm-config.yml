@@ -1,0 +1,21 @@
+model_list:
+  - model_name: haiku
+    litellm_params:
+      model: openai/claude-haiku-4-5
+      api_base: os.environ/ANTHROPIC_BASE_URL
+      api_key: os.environ/ANTHROPIC_API_KEY
+
+  - model_name: sonnet
+    litellm_params:
+      model: openai/claude-sonnet-4-20250514
+      api_base: os.environ/ANTHROPIC_BASE_URL
+      api_key: os.environ/ANTHROPIC_API_KEY
+
+  - model_name: sonnet-for-nemo
+    litellm_params:
+      model: openai/claude-sonnet-4-20250514
+      api_base: os.environ/ANTHROPIC_BASE_URL
+      api_key: os.environ/ANTHROPIC_API_KEY
+
+general_settings:
+  master_key: sk-shopharness-workshop
