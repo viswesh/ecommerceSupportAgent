@@ -4,14 +4,14 @@
 What changed from 05-memory:
 - Local LiteLLM proxy handles model routing and cost tracking
 - Configurable model selection (haiku for simple, sonnet for complex)
-- Effort parameter controls reasoning depth vs token spend
 - LiteLLM dashboard shows spend per model at localhost:4000/ui
+- max_budget_usd in Agent SDK acts as a per-ticket circuit breaker
 
 What this demonstrates:
-- Model routing saves 60-80% on simple tickets
-- Budget limits prevent runaway costs
-- Effort parameter trades quality for cost
-- Cost visibility drives optimization decisions
+- Model routing saves 60-80% on simple tickets (Haiku vs Sonnet)
+- Budget limits prevent runaway costs on complex tickets
+- Cost visibility in the dashboard drives optimization decisions
+- Your agent config must match what your API gateway supports
 
 What is still missing:
 - No observability (cannot trace individual turns or debug failures)
