@@ -125,30 +125,43 @@ Without visibility, you are guessing. With the dashboard, you can see the expens
 
 ## Experiments
 
-### A. Model routing
+### A. Model routing via config (no code changes)
 
-**Goal:** See the cost difference between Sonnet and Haiku on the same simple ticket.
+**Goal:** Switch the backing model from Sonnet to Haiku without touching agent code. This is how infra teams control AI spend in production.
 
-1. In `steps/06-cost-controls/agent.py`, confirm `MODEL = "claude-sonnet-4-20250514"` (the default).
-
-2. Run a simple ticket:
+1. Run a simple ticket with the default config (Sonnet):
    ```bash
+   make db
    uv run python steps/06-cost-controls/agent.py tickets/ticket-01-order-status.md
    ```
-   Note the cost in `[stats] Cost:` — should be around $0.12 for this ticket.
+   Note the cost in `[stats] Cost:`.
 
-3. Change `MODEL` to `"claude-haiku-4-5"`:
-   ```python
-   MODEL = "claude-haiku-4-5"
+2. Open `steps/06-cost-controls/litellm-config.yml`. Find the primary model entry:
+   ```yaml
+   - model_name: claude-sonnet-4-20250514
+     litellm_params:
+       model: anthropic/claude-sonnet-4-20250514   # <-- change this line
+   ```
+   Change `anthropic/claude-sonnet-4-20250514` to `anthropic/claude-haiku-4-5`.
+
+3. Restart LiteLLM to pick up the new config:
+   ```bash
+   docker compose -f steps/06-cost-controls/docker-compose.yml restart litellm
+   sleep 15
    ```
 
-4. Run the same ticket:
+4. Run the same ticket again. No code changes — same agent, same model ID in code:
    ```bash
+   make db
    uv run python steps/06-cost-controls/agent.py tickets/ticket-01-order-status.md
    ```
-   Note the cost — should be around $0.04.
+   The cost should drop by ~66%. The agent still asks for `claude-sonnet-4-20250514` but LiteLLM routes it to Haiku.
 
-5. Open `http://localhost:4000/ui`. Both requests appear in the log with different models and different costs. Same correct answer, 66% savings on a simple ticket.
+5. Open `http://localhost:4000/ui`. Both requests appear in the log. Same agent, different backing models, different costs.
+
+**This is the production pattern.** The agent code never changes. The infra team controls which model backs each request through YAML config. Monday it is Sonnet. The bill comes in Tuesday, they switch to Haiku. No deploy, no PR, no code review.
+
+Revert the config change when done (change back to `anthropic/claude-sonnet-4-20250514`) and restart LiteLLM.
 
 ### B. Budget limit
 
