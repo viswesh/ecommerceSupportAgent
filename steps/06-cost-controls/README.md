@@ -87,7 +87,14 @@ bash steps/06-cost-controls/setup-keys.sh
    - Premium Support: team_id `premium-support`, budget $1.00/day, models `claude-sonnet-4-20250514`, `claude-haiku-4-5`
    - Basic Support: team_id `basic-support`, budget $0.10/day, models `claude-haiku-4-5`
 3. Go to **Virtual Keys** and click **Create Key**
-4. Create a key for each team (select the team when creating)
+4. Create a key for the premium team:
+   - Key Name: `shopharness-premium-agent`
+   - Team: select `Premium Support`
+   - Leave Models empty — the key inherits allowed models from the team
+5. Create a key for the basic team:
+   - Key Name: `shopharness-basic-agent`
+   - Team: select `Basic Support`
+   - Leave Models empty
 
 Either way, you get two keys:
 - **Premium support** — $1.00/day budget, Sonnet + Haiku access
