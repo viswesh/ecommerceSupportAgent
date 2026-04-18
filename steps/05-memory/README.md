@@ -29,6 +29,8 @@ steps/05-memory/
   rag.py                 RAG module: search_knowledge_base(query, top_k)
   memory.py              Mem0 wrapper: recall_memories(), store_memory()
   agent.py               Agent with RAG + memory + guardrails + orchestration + tools
+  list-memories.py       List stored memories for a customer or all customers
+  clear-memories.py      Clear memories for a customer or all customers
   README.md              This file
 ```
 
@@ -103,6 +105,22 @@ Watch for `[memory] No past interactions found`. Alex says this is the "THIRD ti
 
 **Why the gap:** Memory only knows what it has seen through this step. Alex's previous contacts (TKT-001 through TKT-003) are in the SQLite database but were never processed through step 05, so Mem0 has no record of them. In production, you would seed Mem0 from historical data during migration.
 
+## Memory helper commands
+
+```bash
+# List memories for one customer
+uv run python steps/05-memory/list-memories.py CUST-142
+
+# List all memories across all customers
+uv run python steps/05-memory/list-memories.py
+
+# Clear memories for one customer
+uv run python steps/05-memory/clear-memories.py CUST-142
+
+# Clear all memories
+uv run python steps/05-memory/clear-memories.py --all
+```
+
 ## Experiments
 
 ### A. Compare context sizes
@@ -151,16 +169,10 @@ The agent finds and answers from the new article. No code changes — just a mar
 
 ### C. Clear memories and re-run
 
-After running ticket-02 twice (so memories exist), clear them:
+After running ticket-02 twice (so memories exist), check what was stored, then clear:
 ```bash
-uv run python -c "
-import importlib.util
-spec = importlib.util.spec_from_file_location('memory', 'steps/05-memory/memory.py')
-mem = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(mem)
-mem.clear_memories('CUST-142')
-print('Memories cleared for CUST-142')
-"
+uv run python steps/05-memory/list-memories.py CUST-142
+uv run python steps/05-memory/clear-memories.py CUST-142
 ```
 
 Run ticket-02 again:
