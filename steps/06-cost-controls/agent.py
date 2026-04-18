@@ -90,10 +90,22 @@ def load_orchestration_rules() -> str:
 
 
 def extract_customer_id(ticket_content: str) -> str:
-    """Extract customer ID from ticket text."""
+    """Extract customer ID from ticket text, or look it up from order ID."""
+    import sqlite3
     match = re.search(r"(?:Customer ID|CUST)[-:\s]*(CUST-\d+)", ticket_content)
     if match:
         return match.group(1)
+
+    # No customer ID in text — try looking up from order ID
+    order_match = re.search(r"ORD-\d+", ticket_content)
+    if order_match:
+        db_path = PROJECT_ROOT / "db" / "shopharness.db"
+        conn = sqlite3.connect(str(db_path))
+        row = conn.execute("SELECT customer_id FROM orders WHERE id = ?", (order_match.group(0),)).fetchone()
+        conn.close()
+        if row:
+            return row[0]
+
     return ""
 
 
