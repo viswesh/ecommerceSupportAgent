@@ -37,7 +37,7 @@ The agent reuses the MCP server from step 02, policies from step 01, orchestrati
 
 ## Prerequisites
 
-Start the LiteLLM container:
+Start the LiteLLM proxy and its PostgreSQL database (for the dashboard):
 
 ```bash
 docker compose -f steps/06-cost-controls/docker-compose.yml up -d
@@ -81,7 +81,11 @@ Watch the output for:
 
 ## LiteLLM dashboard
 
-Open `http://localhost:4000/ui` in your browser. Default credentials: username `admin`, password `admin`.
+Open `http://localhost:4000/ui` in your browser.
+
+Login credentials:
+- **Username:** `admin`
+- **Password:** `sk-shopharness-workshop` (the master key from litellm-config.yml)
 
 What to look for:
 
@@ -89,7 +93,7 @@ What to look for:
 - **Spend by model** — Sonnet requests cost more than Haiku. After running the model routing experiment, you can see the difference visually.
 - **Total spend** — running total across all requests through this LiteLLM instance.
 
-The dashboard persists in memory while the container is running. If you restart the container, the history resets.
+Dashboard data is stored in the LiteLLM PostgreSQL database (port 5435). It persists across container restarts. To reset, run `docker compose -f steps/06-cost-controls/docker-compose.yml down -v`.
 
 ## Real-world cost scenarios for a support agent
 
