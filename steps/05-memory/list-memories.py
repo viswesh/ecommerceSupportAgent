@@ -13,7 +13,7 @@ PROJECT_ROOT = Path(__file__).parent.parent.parent
 load_dotenv(PROJECT_ROOT / ".env")
 
 sys.path.insert(0, str(Path(__file__).parent))
-from memory import list_all_memories, _get_memory
+from memory import list_all_memories
 
 
 def main():
@@ -27,17 +27,19 @@ def main():
         for m in memories:
             print(f"  - {m['memory']}")
     else:
-        # List all memories across all customers
-        mem = _get_memory()
-        result = mem.get_all()
-        memories = result.get("results", []) if result else []
-        if not memories:
-            print("No memories stored")
-            return
-        print(f"All memories ({len(memories)}):\n")
-        for m in memories:
-            user = m.get("user_id", "unknown")
-            print(f"  [{user}] {m['memory']}")
+        # List memories for known customers from seed data
+        known_customers = ["CUST-142", "CUST-287", "CUST-103", "CUST-419", "CUST-556"]
+        total = 0
+        for cid in known_customers:
+            memories = list_all_memories(cid)
+            if memories:
+                print(f"{cid} ({len(memories)} memories):")
+                for m in memories:
+                    print(f"  - {m['memory']}")
+                print()
+                total += len(memories)
+        if total == 0:
+            print("No memories stored for any customer")
 
 
 if __name__ == "__main__":
