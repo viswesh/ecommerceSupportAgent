@@ -62,7 +62,7 @@ from memory import recall_memories, store_memory
 
 # --- Configuration ---
 MAX_TURNS = 10
-MODEL = "claude-sonnet-4-20250514"  # Change to "claude-haiku-4-5" for cheap mode (66% savings on simple tickets)
+MODEL = "claude-sonnet-4-20250514"  # Do NOT change here — change the backing model in litellm-config.yml instead
 LITELLM_URL = "http://localhost:4000"
 LITELLM_KEY = "sk-shopharness-workshop"
 
