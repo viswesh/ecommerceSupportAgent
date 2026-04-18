@@ -1,27 +1,20 @@
-# LiteLLM Model Configuration
+# LiteLLM Configuration for ShopHarness Workshop
 #
-# The agent sends model IDs (e.g., claude-sonnet-4-20250514).
-# LiteLLM intercepts these and routes to the configured backend.
+# LiteLLM is an API gateway. Developers send requests with their virtual key.
+# The gateway tracks spend, enforces budgets, and controls which models
+# each team can access.
 #
-# To switch the support agent to a cheaper model:
-# Change the model under claude-sonnet-4-20250514 from
-#   anthropic/claude-sonnet-4-20250514  (Sonnet — $3/M input)
-# to
-#   anthropic/claude-haiku-4-5          (Haiku — $1/M input)
-#
-# No code changes needed. Just edit this file and restart LiteLLM.
+# Developers choose which model to call (e.g., claude-sonnet-4-20250514).
+# The gateway does NOT secretly swap models. It enforces access controls
+# and tracks costs.
 
 model_list:
-  # Primary model used by the support agent
-  # EXPERIMENT A: change the model below to anthropic/claude-haiku-4-5
-  # and restart LiteLLM to see cost drop by 66%
   - model_name: claude-sonnet-4-20250514
     litellm_params:
       model: anthropic/claude-sonnet-4-20250514
       api_base: os.environ/ANTHROPIC_BASE_URL
       api_key: os.environ/ANTHROPIC_API_KEY
 
-  # Fallback if SDK resolves to this alias
   - model_name: claude-sonnet-4-6
     litellm_params:
       model: anthropic/claude-sonnet-4-20250514

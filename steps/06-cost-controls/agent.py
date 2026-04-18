@@ -2,16 +2,16 @@
 06-cost-controls: Agent with LiteLLM cost controls.
 
 What changed from 05-memory:
-- Local LiteLLM proxy handles model routing and cost tracking
-- Configurable model selection (haiku for simple, sonnet for complex)
-- LiteLLM dashboard shows spend per model at localhost:4000/ui
-- max_budget_usd in Agent SDK acts as a per-ticket circuit breaker
+- Local LiteLLM proxy sits between agent and upstream API
+- Virtual keys give each team their own API key with budget and rate limits
+- LiteLLM dashboard shows spend per key, per model at localhost:4000/ui
+- Every request is tracked with team, model, tokens, and cost
 
 What this demonstrates:
-- Model routing saves 60-80% on simple tickets (Haiku vs Sonnet)
-- Budget limits prevent runaway costs on complex tickets
-- Cost visibility in the dashboard drives optimization decisions
-- Your agent config must match what your API gateway supports
+- Virtual keys enforce per-team budgets (key hits limit, requests are rejected)
+- Spend tracking shows which team/agent is spending what
+- Model access controls restrict which models a key can use
+- Dashboard visibility drives cost optimization decisions
 
 What is still missing:
 - No observability (cannot trace individual turns or debug failures)
@@ -62,9 +62,11 @@ from memory import recall_memories, store_memory
 
 # --- Configuration ---
 MAX_TURNS = 10
-MODEL = "claude-sonnet-4-20250514"  # Do NOT change here — change the backing model in litellm-config.yml instead
+MODEL = "claude-sonnet-4-20250514"  # The model this agent requests
 LITELLM_URL = "http://localhost:4000"
-LITELLM_KEY = "sk-shopharness-workshop"
+# Virtual key — created per team with budget and model access controls.
+# See README for how to create keys with different budgets.
+LITELLM_KEY = os.environ.get("LITELLM_VIRTUAL_KEY", "sk-shopharness-workshop")
 
 GUARDRAILS_CONFIG = Path(__file__).parent.parent / "04-guardrails" / "config"
 CONTEXT_DIR = Path(__file__).parent.parent / "01-context-engineering"
