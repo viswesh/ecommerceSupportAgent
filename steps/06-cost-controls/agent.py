@@ -30,9 +30,12 @@ import logging
 from pathlib import Path
 from dotenv import load_dotenv
 
-# Suppress connection pool shutdown warnings
+# Suppress noisy warnings from dependencies
 logging.getLogger("neo4j").setLevel(logging.CRITICAL)
 logging.getLogger("psycopg.pool").setLevel(logging.CRITICAL)
+import warnings
+warnings.filterwarnings("ignore", category=DeprecationWarning)
+warnings.filterwarnings("ignore", category=UserWarning)
 
 from nemoguardrails import RailsConfig, LLMRails
 from nemoguardrails.rails.llm.options import RailType
