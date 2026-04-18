@@ -1,6 +1,6 @@
 # 06 - Cost Controls
 
-Without cost controls, every ticket uses the most expensive model and there is no spending limit. A ticket spike at 3am drains your AI budget overnight. This step adds a local LiteLLM proxy between the agent and your upstream API, giving you model routing, budget enforcement, and a dashboard to see where your money goes.
+Up to now, every ticket uses the same model regardless of complexity. A simple "where is my order" lookup costs the same as a multi-issue cancellation with refund. This step adds a local LiteLLM proxy between the agent and your upstream API, giving you model routing, budget enforcement, and a dashboard to see where your money goes.
 
 ## What is LiteLLM
 
@@ -52,7 +52,7 @@ docker compose -f steps/06-cost-controls/docker-compose.yml ps
 Wait for the status to show `healthy`. LiteLLM takes about 10-15 seconds to start. You can also check directly:
 
 ```bash
-curl http://localhost:4000/health
+curl http://localhost:4000/health -H "Authorization: Bearer sk-shopharness-workshop"
 ```
 
 You also need the pgvector and Mem0 containers from step 05 running (for RAG and memory):
