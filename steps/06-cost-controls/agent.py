@@ -44,6 +44,7 @@ from claude_agent_sdk import (
     TextBlock,
     ToolUseBlock,
     ToolResultBlock,
+    ThinkingConfigDisabled,
 )
 
 # Load .env from project root
@@ -58,8 +59,7 @@ from memory import recall_memories, store_memory
 
 # --- Configuration ---
 MAX_TURNS = 10
-MODEL = "sonnet"            # Change to "haiku" for cheap mode, "sonnet" for quality
-EFFORT = "high"             # "low", "medium", "high" — controls reasoning depth vs cost
+MODEL = "claude-sonnet-4-20250514"  # Change to "claude-haiku-4-5" for cheap mode (66% savings on simple tickets)
 LITELLM_URL = "http://localhost:4000"
 LITELLM_KEY = "sk-shopharness-workshop"
 
@@ -196,7 +196,7 @@ async def run_cost_controlled_agent(ticket_path: str):
 
     print(f"INPUT TICKET:\n{ticket_content}")
     print(f"[context] Total context: {len(context):,} characters")
-    print(f"[cost] Model: {MODEL}, Effort: {EFFORT}")
+    print(f"[cost] Model: {MODEL}")
     print(f"[cost] LiteLLM proxy: {LITELLM_URL}")
     print("-" * 60)
 
@@ -209,25 +209,28 @@ async def run_cost_controlled_agent(ticket_path: str):
         return
 
     print("[guardrails] Input passed.\n")
-    print(f"AGENT WORKING (max {MAX_TURNS} turns, model={MODEL}, effort={EFFORT})...\n")
-
-    # Set environment for the Agent SDK to use LiteLLM
-    os.environ["ANTHROPIC_BASE_URL"] = LITELLM_URL
-    os.environ["ANTHROPIC_API_KEY"] = LITELLM_KEY
+    print(f"AGENT WORKING (max {MAX_TURNS} turns, model={MODEL})...\n")
 
     options = ClaudeAgentOptions(
         system_prompt=context,
         max_turns=MAX_TURNS,
         model=MODEL,
-        effort=EFFORT,
+        thinking={"type": "disabled"},  # Proxy doesn't support adaptive thinking
+        effort=None,
         mcp_servers={
             "shopharness": {
                 "command": "uv",
                 "args": ["run", "python", str(SERVER_PATH)],
             }
         },
-        allowed_tools=[],
+        allowed_tools=["mcp__shopharness"],  # Only allow our MCP tools
         permission_mode="bypassPermissions",
+        setting_sources=[],  # Don't load global settings
+        extra_args={"strict-mcp-config": None},  # Only use MCP servers from this config, ignore user's remote MCPs
+        env={
+            "ANTHROPIC_BASE_URL": LITELLM_URL,
+            "ANTHROPIC_API_KEY": LITELLM_KEY,
+        },
     )
 
     turn = 0
@@ -287,7 +290,6 @@ async def run_cost_controlled_agent(ticket_path: str):
 
         print(f"\n[stats] Turns used: {turn} / {MAX_TURNS}")
         print(f"[stats] Model: {MODEL}")
-        print(f"[stats] Effort: {EFFORT}")
         print(f"[stats] Stop reason: {final_result.stop_reason}")
         if final_result.total_cost_usd:
             print(f"[stats] Cost: ${final_result.total_cost_usd:.4f}")
@@ -310,7 +312,6 @@ def main():
     print("=" * 60)
 
     print(f"\nModel: {MODEL}")
-    print(f"Effort: {EFFORT}")
     print(f"Max turns: {MAX_TURNS}")
     print(f"LiteLLM: {LITELLM_URL}")
     print(f"MCP server: {SERVER_PATH}")
@@ -327,7 +328,7 @@ def main():
 What should be different:
   - Requests route through LiteLLM (check dashboard at {LITELLM_URL}/ui)
   - Cost is tracked per model
-  - Change MODEL and EFFORT constants to see cost/quality tradeoffs
+  - Change MODEL constant to see cost/quality tradeoffs
 
 What is still missing:
   - No observability (no trace-level debugging)
