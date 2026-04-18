@@ -83,17 +83,11 @@ bash steps/06-cost-controls/setup-keys.sh
 
 **Option 2: Dashboard UI**
 1. Open `http://localhost:4000/ui` and log in (admin / sk-shopharness-workshop)
-2. Go to **Virtual Keys** and click **Create Key**
-3. Create a premium support key:
-   - Team: `premium-support`
-   - Max Budget: `1.0`
-   - Budget Duration: `1d`
-   - Models: `claude-sonnet-4-20250514`, `claude-haiku-4-5`
-4. Create a basic support key:
-   - Team: `basic-support`
-   - Max Budget: `0.10`
-   - Budget Duration: `1d`
-   - Models: `claude-haiku-4-5`
+2. Go to **Teams** and create two teams:
+   - Premium Support: team_id `premium-support`, budget $1.00/day, models `claude-sonnet-4-20250514`, `claude-haiku-4-5`
+   - Basic Support: team_id `basic-support`, budget $0.10/day, models `claude-haiku-4-5`
+3. Go to **Virtual Keys** and click **Create Key**
+4. Create a key for each team (select the team when creating)
 
 Either way, you get two keys:
 - **Premium support** — $1.00/day budget, Sonnet + Haiku access
