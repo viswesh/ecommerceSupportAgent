@@ -74,16 +74,32 @@ Verify LiteLLM is healthy:
 curl http://localhost:4000/health -H "Authorization: Bearer sk-shopharness-workshop"
 ```
 
-Create virtual keys for the experiments:
+Create virtual keys for the experiments. You can do this via the script or the UI:
+
+**Option 1: Script**
 ```bash
 bash steps/06-cost-controls/setup-keys.sh
 ```
 
-This creates two keys:
+**Option 2: Dashboard UI**
+1. Open `http://localhost:4000/ui` and log in (admin / sk-shopharness-workshop)
+2. Go to **Virtual Keys** and click **Create Key**
+3. Create a premium support key:
+   - Team: `premium-support`
+   - Max Budget: `1.0`
+   - Budget Duration: `1d`
+   - Models: `claude-sonnet-4-20250514`, `claude-haiku-4-5`
+4. Create a basic support key:
+   - Team: `basic-support`
+   - Max Budget: `0.10`
+   - Budget Duration: `1d`
+   - Models: `claude-haiku-4-5`
+
+Either way, you get two keys:
 - **Premium support** — $1.00/day budget, Sonnet + Haiku access
 - **Basic support** — $0.10/day budget, Haiku only
 
-Save the keys printed by the script. You will use them in the experiments.
+Save the keys. You will use them in the experiments.
 
 ## LiteLLM dashboard
 
