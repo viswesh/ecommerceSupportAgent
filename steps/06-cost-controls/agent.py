@@ -263,7 +263,7 @@ async def run_cost_controlled_agent(ticket_path: str):
     final_result = None
 
     try:
-        async with asyncio.timeout(120):  # 2 minute timeout
+        async with asyncio.timeout(30):  # 30 second timeout
             async for message in query(
                 prompt=f"Handle this customer support ticket:\n\n{ticket_content}",
                 options=options,
@@ -287,7 +287,7 @@ async def run_cost_controlled_agent(ticket_path: str):
                     final_result = message
 
     except asyncio.TimeoutError:
-        print(f"\n[error] Agent timed out after 120 seconds. Check if LiteLLM is running and the virtual key has access to model {MODEL}.")
+        print(f"\n[error] Agent timed out after 30 seconds. Check if LiteLLM is running and the virtual key has access to model {MODEL}.")
         return
     except Exception as e:
         print(f"\n[error] Agent failed: {e}")
