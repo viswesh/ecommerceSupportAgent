@@ -6,7 +6,7 @@ Up to now, every ticket uses the same model and there is no spending limit. Anyo
 
 LiteLLM is an open-source API gateway that sits between your applications and LLM providers. Developers send requests to LiteLLM instead of directly to Anthropic or OpenAI. LiteLLM:
 
-- **Translates API formats** — developers write OpenAI-format code, LiteLLM translates to Anthropic/Bedrock/Azure behind the scenes
+- **Unified API** — developers write OpenAI-format code. LiteLLM translates the full request (messages, tools, system prompt) to whatever the provider expects (Anthropic, Bedrock, Azure) and translates the response back. Your code works the same regardless of which provider handles the request.
 - **Virtual keys** — each team gets their own API key with a budget limit, rate limit, and list of allowed models. No one shares the raw provider key.
 - **Spend tracking** — every call is logged with team, user, model, tokens, and cost. The dashboard shows who is spending what.
 - **Budget enforcement** — when a team hits their budget, requests are rejected. No surprise bills.
@@ -82,6 +82,13 @@ bash steps/06-cost-controls/setup-keys.sh
 ```
 
 **Option 2: Dashboard UI**
+
+Open `http://localhost:4000/ui` in your browser.
+
+Login:
+- **Username:** `admin`
+- **Password:** `sk-shopharness-workshop`
+
 1. Open `http://localhost:4000/ui` and log in (admin / sk-shopharness-workshop)
 2. Go to **Teams** and create two teams:
    - Premium Support: team_id `premium-support`, budget $1.00/day, models `claude-sonnet-4-20250514`, `claude-haiku-4-5`
@@ -103,12 +110,6 @@ Either way, you get two keys:
 Save the keys. You will use them in the experiments.
 
 ## LiteLLM dashboard
-
-Open `http://localhost:4000/ui` in your browser.
-
-Login:
-- **Username:** `admin`
-- **Password:** `sk-shopharness-workshop`
 
 What to look for:
 - **Request logs** — every request with the virtual key, model, tokens, and cost
