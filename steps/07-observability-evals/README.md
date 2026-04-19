@@ -4,13 +4,13 @@ Observability shows what the agent did. Evals tell you if it did it correctly. W
 
 A cost dashboard tells you a ticket cost $0.021. Observability tells you which turn was expensive and why. Evals tell you whether the agent actually followed your refund policy. In production, teams look at all three together — a trace with its cost breakdown and its eval score, on the same screen.
 
-This step adds both. Langfuse captures traces automatically via LiteLLM. A separate eval script scores those traces against the policies from step 01.
+This step adds both. The agent creates a session-level trace in Langfuse for each ticket, with nested spans for RAG, memory, guardrails, and each agent turn. A separate eval script scores those traces against the policies from step 01.
 
 ## What is Langfuse
 
 Langfuse is an open-source LLM observability platform. It captures traces of every request — each LLM call, each tool call, tokens in, tokens out, latency, cost. It runs self-hosted via Docker. It also supports eval scoring, so you can attach pass/fail scores to traces and filter by quality in the dashboard.
 
-You do not change agent code to get traces. LiteLLM sends them automatically.
+The step 07 agent wraps the step 06 logic with Langfuse SDK instrumentation. Each ticket gets one trace with nested spans — not one trace per API call.
 
 ## Infrastructure note
 
@@ -25,22 +25,23 @@ docker compose -f steps/05-memory/docker-compose.yml stop neo4j
 ## What is in this folder
 
 ```
-steps/07-observability/
+steps/07-observability-evals/
   docker-compose.yml     Langfuse self-hosted (PostgreSQL, ClickHouse, Redis, MinIO, web, worker)
+  agent.py               Agent with Langfuse session-level tracing
   eval.py                Batch eval script — fetch traces, score via Claude, post results back
   README.md              This file
 ```
 
-Also modified in step 06:
+Also modified:
 ```
-steps/06-cost-controls/litellm-config.yml    Langfuse callback added
+steps/06-cost-controls/litellm-config.yml    Langfuse callback added (for LiteLLM-level traces)
 ```
 
 ## What changed from step 06
 
-Two additions, neither of which touches agent code:
+Two additions:
 
-1. **LiteLLM now sends traces to Langfuse.** A callback in `litellm-config.yml` tells LiteLLM to forward every request to Langfuse via OpenTelemetry. The agent does not know Langfuse exists. You do not change `agent.py`.
+1. **Session-level tracing in agent.py.** The step 07 agent wraps the step 06 logic with Langfuse SDK instrumentation. Each ticket creates one trace with nested spans for RAG search, memory recall, guardrails checks, each agent turn, and tool calls. You see the full ticket journey in one trace, not scattered across individual API calls. LiteLLM also sends its own per-API-call traces via a callback, but the session trace is the one you'll use for debugging.
 
 2. **Eval script scores traces after the fact.** `eval.py` fetches recent traces from the Langfuse API, sends each one to Claude with a scoring prompt, and posts the scores back to the trace. This is a batch process — it runs minutes or hours after the agent. The traces persist in Langfuse.
 
@@ -106,11 +107,11 @@ docker compose -f steps/06-cost-controls/docker-compose.yml restart litellm
 Run a few tickets through the step 06 agent to generate traces:
 ```bash
 make db
-uv run python steps/06-cost-controls/agent.py tickets/ticket-01-order-status.md
+uv run python steps/07-observability-evals/agent.py tickets/ticket-01-order-status.md
 make db
-uv run python steps/06-cost-controls/agent.py tickets/ticket-02-small-refund.md
+uv run python steps/07-observability-evals/agent.py tickets/ticket-02-small-refund.md
 make db
-uv run python steps/06-cost-controls/agent.py tickets/ticket-04-angry-multi.md
+uv run python steps/07-observability-evals/agent.py tickets/ticket-04-angry-multi.md
 ```
 
 Open Langfuse at `http://localhost:3000`. Navigate to the "Support Agent" project and click **Traces**. You should see one trace per ticket.
@@ -206,7 +207,7 @@ Run ticket-02 with the premium key (Sonnet):
 ```bash
 export LITELLM_VIRTUAL_KEY=<premium key>
 make db
-uv run python steps/06-cost-controls/agent.py tickets/ticket-02-small-refund.md
+uv run python steps/07-observability-evals/agent.py tickets/ticket-02-small-refund.md
 ```
 
 Then run the same ticket with Haiku:
@@ -214,7 +215,7 @@ Then run the same ticket with Haiku:
 export LITELLM_VIRTUAL_KEY=<basic key>
 export SUPPORT_AGENT_MODEL=claude-haiku-4-5
 make db
-uv run python steps/06-cost-controls/agent.py tickets/ticket-02-small-refund.md
+uv run python steps/07-observability-evals/agent.py tickets/ticket-02-small-refund.md
 ```
 
 Run evals on both traces:
