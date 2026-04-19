@@ -263,28 +263,32 @@ async def run_cost_controlled_agent(ticket_path: str):
     final_result = None
 
     try:
-        async for message in query(
-            prompt=f"Handle this customer support ticket:\n\n{ticket_content}",
-            options=options,
-        ):
-            if isinstance(message, AssistantMessage):
-                turn += 1
-                for block in message.content:
-                    if isinstance(block, ToolUseBlock):
-                        print(f"[turn {turn}/{MAX_TURNS}] {block.name}({json.dumps(block.input)})")
-                    elif isinstance(block, ToolResultBlock):
-                        content = block.content
-                        if isinstance(content, list):
-                            content = content[0].get("text", str(content)) if content else ""
-                        elif not isinstance(content, str):
-                            content = str(content)
-                        preview = content[:200] + "..." if len(content) > 200 else content
-                        print(f"[turn {turn}/{MAX_TURNS}] Result: {preview}\n")
-                    elif isinstance(block, TextBlock):
-                        print(f"[turn {turn}/{MAX_TURNS}] Agent: {block.text}\n")
-            elif isinstance(message, ResultMessage):
-                final_result = message
+        async with asyncio.timeout(120):  # 2 minute timeout
+            async for message in query(
+                prompt=f"Handle this customer support ticket:\n\n{ticket_content}",
+                options=options,
+            ):
+                if isinstance(message, AssistantMessage):
+                    turn += 1
+                    for block in message.content:
+                        if isinstance(block, ToolUseBlock):
+                            print(f"[turn {turn}/{MAX_TURNS}] {block.name}({json.dumps(block.input)})")
+                        elif isinstance(block, ToolResultBlock):
+                            content = block.content
+                            if isinstance(content, list):
+                                content = content[0].get("text", str(content)) if content else ""
+                            elif not isinstance(content, str):
+                                content = str(content)
+                            preview = content[:200] + "..." if len(content) > 200 else content
+                            print(f"[turn {turn}/{MAX_TURNS}] Result: {preview}\n")
+                        elif isinstance(block, TextBlock):
+                            print(f"[turn {turn}/{MAX_TURNS}] Agent: {block.text}\n")
+                elif isinstance(message, ResultMessage):
+                    final_result = message
 
+    except asyncio.TimeoutError:
+        print(f"\n[error] Agent timed out after 120 seconds. Check if LiteLLM is running and the virtual key has access to model {MODEL}.")
+        return
     except Exception as e:
         print(f"\n[error] Agent failed: {e}")
         return
