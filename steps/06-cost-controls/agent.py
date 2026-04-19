@@ -165,10 +165,12 @@ def apply_output_rules(response_text: str, rules: list[dict]) -> tuple[str, list
 
 async def check_input_guardrails(rails: LLMRails, ticket_content: str) -> tuple[bool, str]:
     """Run input guardrails on the ticket."""
-    result = await rails.check_async(
-        messages=[{"role": "user", "content": ticket_content}],
-        rail_types=[RailType.INPUT],
-    )
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        result = await rails.check_async(
+            messages=[{"role": "user", "content": ticket_content}],
+            rail_types=[RailType.INPUT],
+        )
     if result.status == "blocked":
         return False, result.content
     return True, ""
@@ -182,13 +184,15 @@ async def check_output_guardrails(rails: LLMRails, response_text: str, output_ru
         print(f"[guardrails] Regex rule: {reason}")
     if any("(blocked)" in r for r in reasons):
         return text, True
-    result = await rails.check_async(
-        messages=[
-            {"role": "user", "content": "customer ticket"},
-            {"role": "assistant", "content": text},
-        ],
-        rail_types=[RailType.OUTPUT],
-    )
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        result = await rails.check_async(
+            messages=[
+                {"role": "user", "content": "customer ticket"},
+                {"role": "assistant", "content": text},
+            ],
+            rail_types=[RailType.OUTPUT],
+        )
     if result.status == "blocked":
         return result.content, True
     return text, was_modified
