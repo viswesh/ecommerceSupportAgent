@@ -34,5 +34,16 @@ model_list:
       api_base: os.environ/ANTHROPIC_BASE_URL
       api_key: os.environ/ANTHROPIC_API_KEY
 
+router_settings:
+  # If Sonnet fails or is rate-limited, fall back to Haiku automatically.
+  # The developer doesn't handle this — the proxy does it transparently.
+  fallbacks:
+    - {"claude-sonnet-4-20250514": ["claude-haiku-4-5"]}
+    - {"claude-sonnet-4-6": ["claude-haiku-4-5"]}
+  # Retry failed requests up to 2 times before falling back
+  num_retries: 2
+  # Timeout per request (seconds)
+  timeout: 30
+
 general_settings:
   master_key: sk-shopharness-workshop

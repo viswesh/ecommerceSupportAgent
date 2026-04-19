@@ -227,8 +227,18 @@ In production, you match your agent config to your infrastructure. This is norma
 
 ## Going further
 
-- **Fallback chains** — if one provider is down, route to another. LiteLLM handles this in config.
-- **Rate limiting** — set requests-per-minute per key. Prevents runaway scripts.
+**Fallback chains** are already configured in `litellm-config.yml`. If Sonnet fails or is rate-limited, LiteLLM automatically retries twice, then falls back to Haiku. The developer doesn't handle this — the proxy does it transparently:
+
+```yaml
+router_settings:
+  fallbacks:
+    - {"claude-sonnet-4-20250514": ["claude-haiku-4-5"]}
+  num_retries: 2
+  timeout: 30
+```
+
+Other production patterns to explore:
+- **Rate limiting** — set requests-per-minute per key in LiteLLM. Prevents runaway scripts.
 - **Model-specific budgets per key** — $10/day for Sonnet, $50/day for Haiku on the same key.
 - **Virtual keys per environment** — separate keys for dev, staging, production.
 - **LiteLLM Enterprise** — SSO, RBAC, audit logs, org-level hierarchy for larger companies.
