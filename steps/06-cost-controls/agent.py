@@ -23,6 +23,13 @@ Usage:
 
 import sys
 import os
+
+# Suppress all dependency warnings before any imports
+os.environ["PYTHONWARNINGS"] = "ignore"
+import warnings
+warnings.filterwarnings("ignore")
+warnings.simplefilter("ignore")
+
 import re
 import asyncio
 import json
@@ -30,9 +37,6 @@ import logging
 from pathlib import Path
 from dotenv import load_dotenv
 
-# Suppress all noisy warnings from dependencies
-import warnings
-warnings.filterwarnings("ignore")
 logging.getLogger("neo4j").setLevel(logging.CRITICAL)
 logging.getLogger("psycopg.pool").setLevel(logging.CRITICAL)
 
