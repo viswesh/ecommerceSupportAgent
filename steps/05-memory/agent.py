@@ -207,8 +207,10 @@ async def run_memory_agent(ticket_path: str):
 
     # Initialize guardrails
     print("\n[guardrails] Loading guardrails config...")
-    config = RailsConfig.from_path(str(GUARDRAILS_CONFIG))
-    rails = LLMRails(config)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        config = RailsConfig.from_path(str(GUARDRAILS_CONFIG))
+        rails = LLMRails(config)
     output_rules = load_output_rules()
     print(f"[guardrails] Loaded ({len(output_rules)} regex rules).\n")
 

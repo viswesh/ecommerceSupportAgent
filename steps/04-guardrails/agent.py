@@ -191,8 +191,11 @@ async def run_guarded_agent(ticket_path: str):
 
     # Initialize guardrails
     print("\n[guardrails] Loading NeMo Guardrails config...")
-    config = RailsConfig.from_path(str(GUARDRAILS_CONFIG))
-    rails = LLMRails(config)
+    import warnings
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        config = RailsConfig.from_path(str(GUARDRAILS_CONFIG))
+        rails = LLMRails(config)
     output_rules = load_output_rules()
     print(f"[guardrails] Guardrails loaded ({len(output_rules)} regex rules).\n")
 
