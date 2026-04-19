@@ -246,4 +246,6 @@ Next step: steps/04-guardrails/README.md
 
 if __name__ == "__main__":
     main()
+    sys.stdout.flush()
+    sys.stderr.flush()
     os._exit(0)  # Force exit — SDK background threads prevent clean shutdown

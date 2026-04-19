@@ -237,21 +237,29 @@ async def run_cost_controlled_agent(ticket_path: str):
     print("[guardrails] Input passed.\n")
 
     # Pre-check: verify the virtual key can access the requested model
+    # Uses the Anthropic-native endpoint (same as Agent SDK)
     import httpx
     try:
         resp = httpx.post(
-            f"{LITELLM_URL}/v1/chat/completions",
-            headers={"Authorization": f"Bearer {LITELLM_KEY}"},
+            f"{LITELLM_URL}/v1/messages",
+            headers={
+                "x-api-key": LITELLM_KEY,
+                "anthropic-version": "2023-06-01",
+                "Content-Type": "application/json",
+            },
             json={"model": MODEL, "messages": [{"role": "user", "content": "test"}], "max_tokens": 1},
-            timeout=10,
+            timeout=15,
         )
-        if resp.status_code == 401 or "not allowed" in resp.text.lower():
+        if resp.status_code in (401, 403) or "not allowed" in resp.text.lower():
             print(f"[error] Model {MODEL} is not allowed for this virtual key.")
             print(f"[error] Either change SUPPORT_AGENT_MODEL to an allowed model, or use a key that allows {MODEL}.")
             print(f"[error] Example: export SUPPORT_AGENT_MODEL=claude-haiku-4-5")
             return
+    except httpx.ConnectError:
+        print(f"[error] Cannot reach LiteLLM at {LITELLM_URL}. Is the container running?")
+        return
     except Exception as e:
-        print(f"[error] Cannot reach LiteLLM at {LITELLM_URL}: {e}")
+        print(f"[error] LiteLLM pre-check failed: {e}")
         return
 
     print(f"AGENT WORKING (max {MAX_TURNS} turns, model={MODEL})...\n")
@@ -389,4 +397,6 @@ Next step: steps/07-observability/README.md
 
 if __name__ == "__main__":
     main()
+    sys.stdout.flush()
+    sys.stderr.flush()
     os._exit(0)  # Force exit — SDK background threads prevent clean shutdown
