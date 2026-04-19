@@ -238,7 +238,7 @@ router_settings:
 ```
 
 Other production patterns to explore:
-- **Rate limiting** — set requests-per-minute per key in LiteLLM. Prevents runaway scripts.
+- **Rate limiting** — set RPM (requests per minute) and TPM (tokens per minute) per key or team. Available in the UI when creating keys, or via API (`rpm_limit`, `tpm_limit`). Prevents runaway scripts from burning through your budget.
 - **Model-specific budgets per key** — $10/day for Sonnet, $50/day for Haiku on the same key.
 - **Virtual keys per environment** — separate keys for dev, staging, production.
 - **LiteLLM Enterprise** — SSO, RBAC, audit logs, org-level hierarchy for larger companies.
