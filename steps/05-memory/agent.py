@@ -358,3 +358,4 @@ Next step: steps/06-cost-controls/README.md
 
 if __name__ == "__main__":
     main()
+    os._exit(0)  # Force exit — SDK background threads prevent clean shutdown
