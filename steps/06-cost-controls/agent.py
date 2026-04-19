@@ -65,10 +65,10 @@ from memory import recall_memories, store_memory
 
 # --- Configuration ---
 MAX_TURNS = 10
-MODEL = "claude-sonnet-4-20250514"  # The model this agent requests
+# Model and key are set via environment variables.
+# The team admin provisions the key, the developer sets the model to match.
+MODEL = os.environ.get("SUPPORT_AGENT_MODEL", "claude-sonnet-4-20250514")
 LITELLM_URL = "http://localhost:4000"
-# Virtual key — created per team with budget and model access controls.
-# See README for how to create keys with different budgets.
 LITELLM_KEY = os.environ.get("LITELLM_VIRTUAL_KEY", "sk-shopharness-workshop")
 
 GUARDRAILS_CONFIG = Path(__file__).parent.parent / "04-guardrails" / "config"
@@ -235,6 +235,25 @@ async def run_cost_controlled_agent(ticket_path: str):
         return
 
     print("[guardrails] Input passed.\n")
+
+    # Pre-check: verify the virtual key can access the requested model
+    import httpx
+    try:
+        resp = httpx.post(
+            f"{LITELLM_URL}/v1/chat/completions",
+            headers={"Authorization": f"Bearer {LITELLM_KEY}"},
+            json={"model": MODEL, "messages": [{"role": "user", "content": "test"}], "max_tokens": 1},
+            timeout=10,
+        )
+        if resp.status_code == 401 or "not allowed" in resp.text.lower():
+            print(f"[error] Model {MODEL} is not allowed for this virtual key.")
+            print(f"[error] Either change SUPPORT_AGENT_MODEL to an allowed model, or use a key that allows {MODEL}.")
+            print(f"[error] Example: export SUPPORT_AGENT_MODEL=claude-haiku-4-5")
+            return
+    except Exception as e:
+        print(f"[error] Cannot reach LiteLLM at {LITELLM_URL}: {e}")
+        return
+
     print(f"AGENT WORKING (max {MAX_TURNS} turns, model={MODEL})...\n")
 
     options = ClaudeAgentOptions(

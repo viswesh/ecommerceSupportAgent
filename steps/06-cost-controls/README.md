@@ -133,60 +133,73 @@ uv run python steps/06-cost-controls/agent.py tickets/ticket-01-order-status.md
 
 ## Experiments
 
-### A. Virtual keys with budgets
+### A. Premium team uses Sonnet
 
-**Goal:** See budget enforcement in action. Two teams, different budgets, same agent.
+**Goal:** Run the agent as the premium support team using Sonnet.
 
-1. Export the premium support key:
+1. Set the premium key:
    ```bash
    export LITELLM_VIRTUAL_KEY=<premium key from setup-keys.sh>
    ```
 
-2. Run a few tickets:
+2. Run tickets:
    ```bash
    make db
    uv run python steps/06-cost-controls/agent.py tickets/ticket-01-order-status.md
    uv run python steps/06-cost-controls/agent.py tickets/ticket-02-small-refund.md
    ```
-   These should work — the premium team has a $1.00 budget.
+   Works — the premium team has Sonnet access and a $1.00/day budget.
 
-3. Now export the basic support key:
+3. Open the dashboard at `localhost:4000/ui`. See the spend tracked under the premium key.
+
+### B. Basic team uses Haiku
+
+**Goal:** Run the agent as the basic support team using the cheaper model.
+
+1. Set the basic key AND change the model to one the key allows:
    ```bash
    export LITELLM_VIRTUAL_KEY=<basic key from setup-keys.sh>
+   export SUPPORT_AGENT_MODEL=claude-haiku-4-5
    ```
 
-4. Run a ticket:
+2. Run tickets:
    ```bash
    make db
    uv run python steps/06-cost-controls/agent.py tickets/ticket-01-order-status.md
    ```
-   This should work initially. Run a few more tickets and the $0.10 budget will be hit. The proxy rejects the request.
+   Works — the basic team uses Haiku at 1/3 the cost. Compare the `[stats] Cost:` with experiment A.
 
-5. Open the dashboard at `localhost:4000/ui`. You can see spend tracked separately for each key.
+3. Open the dashboard. Both teams appear with different models and different costs. Same agent code, different configurations.
 
-### B. Model access controls
+### C. Model access control (what happens with a mismatch)
 
-**Goal:** See what happens when a key tries to use a model it is not allowed to.
+**Goal:** See what happens when the app requests a model the key does not allow.
 
-1. Export the basic support key (Haiku only):
+1. Keep the basic key but switch back to Sonnet:
    ```bash
    export LITELLM_VIRTUAL_KEY=<basic key from setup-keys.sh>
+   export SUPPORT_AGENT_MODEL=claude-sonnet-4-20250514
    ```
 
-2. The agent is configured to use `claude-sonnet-4-20250514`. Run a ticket:
+2. Run a ticket:
    ```bash
-   make db
    uv run python steps/06-cost-controls/agent.py tickets/ticket-01-order-status.md
    ```
-   The proxy should reject the request — the basic key only allows Haiku, not Sonnet.
+   The agent exits immediately: "Model claude-sonnet-4-20250514 is not allowed for this virtual key."
 
-3. This is how teams control costs per key. The basic support team cannot accidentally use the expensive model even if the code asks for it.
+3. This is the enforcement. The basic team cannot use the expensive model even if the code asks for it. The fix is a configuration change (set the right model for your key), not a code change.
 
-### C. Spend tracking in the dashboard
+Reset when done:
+```bash
+unset LITELLM_VIRTUAL_KEY
+unset SUPPORT_AGENT_MODEL
+```
+
+### D. Spend tracking in the dashboard
 
 **Goal:** See cost breakdown across teams and models.
 
-1. Run several tickets with the premium key, then several with the basic key (using allowed models).
+1. Run several tickets with the premium key (experiment A), then several with the basic key using Haiku (experiment B).
 
 2. Open the dashboard. Look at:
    - Total spend per team
