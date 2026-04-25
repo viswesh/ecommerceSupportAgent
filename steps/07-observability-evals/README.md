@@ -43,6 +43,7 @@ Your `agent.py` only talks to the Langfuse SDK. SDK calls Langfuse Web. Web hand
 steps/07-observability-evals/
   docker-compose.yml     Langfuse self-hosted (PostgreSQL, ClickHouse, Redis, MinIO, web, worker)
   agent.py               Agent with Langfuse session-level tracing
+  setup-dataset.py       Creates "support-tickets" dataset in Langfuse from tickets/*.md
   README.md              This file
 ```
 
@@ -276,18 +277,21 @@ Eval-on-every-trace catches real-world quality. Datasets catch regressions befor
 
 A **dataset** = versioned set of test cases (input + expected output). Run agent against dataset, score outputs, track scores over time. If score drops after a prompt change, you caught regression before users did.
 
-In Langfuse UI → **Datasets** → **+ New Dataset**.
+**Quick setup — one command creates the dataset:**
 
-Add items:
-- **Input:** ticket content (e.g., contents of `tickets/ticket-02-small-refund.md`)
-- **Expected output:** ideal agent response (or just policy criteria the response should follow)
-- **Metadata:** `{"ticket": "ticket-02", "type": "refund"}`
+```bash
+uv run python steps/07-observability-evals/setup-dataset.py
+```
 
-Add all 6 tickets as dataset items.
+This reads all `tickets/*.md`, creates a `support-tickets` dataset in Langfuse, and adds each ticket as an item with metadata (type, complexity, expected tools, expected action).
 
-Run dataset:
-- UI → Datasets → your dataset → **+ New Run**
-- Or via SDK: `langfuse.get_dataset(name).items` → loop, run agent on each input, attach scores
+View at `http://localhost:3000/project/support-agent/datasets`.
+
+**Or do it manually in the UI** — Datasets → **+ New Dataset** → add items with input/metadata.
+
+**Run the dataset:**
+- UI → Datasets → `support-tickets` → **+ New Run**
+- Or via SDK: `langfuse.get_dataset("support-tickets").items` → loop, run agent on each input, attach scores
 - Each run linked to git commit / agent version → track quality over time
 
 Production CI flow:
