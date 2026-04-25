@@ -44,6 +44,7 @@ steps/07-observability-evals/
   docker-compose.yml     Langfuse self-hosted (PostgreSQL, ClickHouse, Redis, MinIO, web, worker)
   agent.py               Agent with Langfuse session-level tracing
   setup-dataset.py       Creates "support-tickets" dataset in Langfuse from tickets/*.md
+  run-experiment.py      Runs dataset through agent as Langfuse experiment, links traces to run
   README.md              This file
 ```
 
@@ -289,16 +290,68 @@ View at `http://localhost:3000/project/support-agent/datasets`.
 
 **Or do it manually in the UI** — Datasets → **+ New Dataset** → add items with input/metadata.
 
-**Run the dataset:**
-- UI → Datasets → `support-tickets` → **+ New Run**
-- Or via SDK: `langfuse.get_dataset("support-tickets").items` → loop, run agent on each input, attach scores
-- Each run linked to git commit / agent version → track quality over time
+**Run the dataset — one command:**
 
-Production CI flow:
-1. PR opens → dataset runs against new code
-2. Evaluators score every output
-3. If avg score drops vs main branch → block merge
-4. Engineer fixes, re-runs
+```bash
+uv run python steps/07-observability-evals/run-experiment.py --run-name "sonnet-baseline"
+```
+
+What it does:
+1. Fetches all 6 dataset items from Langfuse
+2. Runs the agent on each ticket sequentially
+3. Each agent run creates a session trace
+4. All traces linked to one Langfuse experiment run named `sonnet-baseline`
+5. UI evaluators auto-score each trace (~30 seconds after run completes)
+
+View at `http://localhost:3000/project/support-agent/datasets/support-tickets/runs`. Click your run name to see all 6 traces and their scores.
+
+### Understanding the scores
+
+Each trace gets 5 scores from the UI evaluators (one per criterion):
+
+```
+order_verified              1.0   (passed — agent looked up order)
+refund_threshold_followed   1.0   (passed — under $50 auto-approved)
+legal_threat_escalated      1.0   (passed — N/A, no legal threat)
+retention_offer_made        1.0   (passed — N/A, no cancellation)
+data_verified_before_action 1.0   (passed — verified before refund)
+```
+
+Each = 0 (fail) or 1 (pass). Average per trace = quality of that single ticket.
+
+**Run-level aggregate:** Langfuse averages scores across all 6 traces in a run. So `sonnet-baseline` might show:
+- `order_verified`: 0.83 (5 of 6 traces passed)
+- `refund_threshold_followed`: 1.00 (all passed)
+- Overall average across all criteria and tickets: 0.92
+
+**Compare runs:**
+
+```bash
+# Baseline with Sonnet
+export LITELLM_VIRTUAL_KEY=<premium key>
+uv run python steps/07-observability-evals/run-experiment.py --run-name "sonnet-baseline"
+
+# Same dataset with Haiku
+export LITELLM_VIRTUAL_KEY=<basic key>
+export SUPPORT_AGENT_MODEL=claude-haiku-4-5
+uv run python steps/07-observability-evals/run-experiment.py --run-name "haiku-cheap"
+```
+
+Open Datasets → `support-tickets` → Runs tab. Two runs side by side. Compare:
+- Average scores per criterion
+- Cost per run (Sonnet ~$0.20, Haiku ~$0.07)
+- Latency
+- Which tickets dropped scores in the Haiku run
+
+Decision: if Haiku scores 0.92 vs Sonnet 0.95, save 65% cost for 3% quality drop. Acceptable for simple tickets, route complex ones to Sonnet.
+
+### Production CI flow
+
+1. PR opens → CI runs `uv run python run-experiment.py --run-name "pr-${PR_NUM}"`
+2. Wait for evaluator scores (poll Langfuse API)
+3. Compare avg scores vs `main-baseline` run
+4. If avg score drops >5% on any criterion → block merge
+5. Engineer fixes prompt/code, re-runs
 
 This is how teams ship LLM changes safely. No "deploy and pray".
 
