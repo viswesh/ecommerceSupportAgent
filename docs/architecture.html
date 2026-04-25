@@ -23,7 +23,7 @@
 
 <section class="section">
   <div class="container-wide">
-    <div class="diagram-wrap">
+    <div class="diagram-wrap" role="img" aria-label="Full agent harness architecture flowchart with six subgraphs: client (customer ticket), safety layer (NeMo input and output guardrails), agent loop (Claude Agent SDK), context (markdown policies, pgvector RAG, Mem0 memory), tool plane (MCP servers, E2B sandbox, SQLite customer database), and infra plane (LiteLLM proxy, Langfuse observability). Solid arrows trace the request path; dashed arrows show cost gating and trace spans.">
       <div class="mermaid">
 flowchart TB
   subgraph Client
