@@ -78,9 +78,9 @@
   letter-spacing: 0.05em;
   text-transform: uppercase;
 }
-.tag-free { background: #1a7a3a12; color: var(--green); }
-.tag-paid { background: #c5303012; color: var(--red); }
-.tag-oss  { background: #2563eb12; color: var(--blue); }
+.tag-free { background: #1a7a3a20; color: var(--green); }
+.tag-paid { background: #c5303020; color: var(--red); }
+.tag-oss  { background: #2563eb20; color: var(--blue); }
 
 /* Comparison table */
 .comparison {
