@@ -18,7 +18,9 @@ Agent invents policies. <br>Refunds anyone any amount. <br>Cannot answer product
 
 <p class="muted accent">With it</p>
 
-Markdown policies + RAG. <br>Refund threshold respected. <br>Knowledge base retrieved on demand.
+<p class="fragment">Markdown policies + RAG.</p>
+<p class="fragment">Refund threshold respected.</p>
+<p class="fragment">Knowledge base retrieved on demand.</p>
 
 ---
 
@@ -34,7 +36,9 @@ Agent fabricates order numbers. <br>Cannot verify identity. <br>Refunds are thea
 
 <p class="muted accent">With it</p>
 
-MCP servers. Typed schemas. <br>Real DB reads + writes. <br>Permission scopes in the server.
+<p class="fragment">MCP servers. Typed schemas.</p>
+<p class="fragment">Real DB reads + writes.</p>
+<p class="fragment">Permission scopes in the server.</p>
 
 ---
 
@@ -50,7 +54,9 @@ Multi-issue ticket = single response. <br>Refund issued, subscription forgotten.
 
 <p class="muted accent">With it</p>
 
-Claude Agent SDK think-act-observe. <br>Explicit max_turns. <br>Tool-result reflection.
+<p class="fragment">Claude Agent SDK think-act-observe.</p>
+<p class="fragment">Explicit max_turns.</p>
+<p class="fragment">Tool-result reflection.</p>
 
 ---
 
@@ -66,7 +72,9 @@ Social engineering wins 30-60%. <br>PII leaks when asked nicely. <br>Probabilist
 
 <p class="muted accent">With it</p>
 
-NeMo Guardrails Colang rules. <br>Deterministic regex on output. <br>LLM-judged categories on top.
+<p class="fragment">NeMo Guardrails Colang rules.</p>
+<p class="fragment">Deterministic regex on output.</p>
+<p class="fragment">LLM-judged categories on top.</p>
 
 ---
 
@@ -82,7 +90,9 @@ Customer re-explains every time. <br>Knowledge base loads in full. <br>Context w
 
 <p class="muted accent">With it</p>
 
-Mem0 + pgvector. <br>RAG retrieves relevant only. <br>4k tokens → 800 tokens.
+<p class="fragment">Mem0 + pgvector.</p>
+<p class="fragment">RAG retrieves relevant only.</p>
+<p class="fragment">4k tokens → 800 tokens.</p>
 
 ---
 
@@ -98,7 +108,9 @@ Holiday spike drains budget. <br>Every call to Opus. <br>No per-team caps.
 
 <p class="muted accent">With it</p>
 
-LiteLLM proxy. Tiered routing. <br>Per-team virtual keys. <br>Budget enforced at proxy.
+<p class="fragment">LiteLLM proxy. Tiered routing.</p>
+<p class="fragment">Per-team virtual keys.</p>
+<p class="fragment">Budget enforced at proxy.</p>
 
 ---
 
@@ -114,7 +126,9 @@ LiteLLM proxy. Tiered routing. <br>Per-team virtual keys. <br>Budget enforced at
 
 <p class="muted accent">With it</p>
 
-Langfuse session traces. <br>LLM-as-judge evals. <br>Datasets for systematic eval.
+<p class="fragment">Langfuse session traces.</p>
+<p class="fragment">LLM-as-judge evals.</p>
+<p class="fragment">Datasets for systematic eval.</p>
 
 ---
 
@@ -130,4 +144,6 @@ Tool exec hits production. <br>Bad SQL mutates real state. <br>Prompt injection 
 
 <p class="muted accent">With it</p>
 
-E2B per-ticket sandbox. <br>Disposable filesystem. <br>Multi-tenant by construction.
+<p class="fragment">E2B per-ticket sandbox.</p>
+<p class="fragment">Disposable filesystem.</p>
+<p class="fragment">Multi-tenant by construction.</p>
