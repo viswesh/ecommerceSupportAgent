@@ -53,6 +53,112 @@
   </div>
 </section>
 
+<section class="section" id="s1">
+  <div class="container">
+    <span class="section-number">01</span>
+    <h2>Context engineering</h2>
+    <p class="section-tagline">The model knows nothing about your business until you tell it.</p>
+    <p>Context engineering is the practice of feeding the model the policies, identity, and reference material it needs to make correct decisions for your specific domain. Refund thresholds, escalation rules, brand voice, product catalog — all live in markdown files loaded into the system prompt.</p>
+    <div class="diagram-wrap" role="img" aria-label="Context engineering flow: customer ticket plus policies plus pgvector RAG feed into the agent, which produces a reply.">
+      <div class="mermaid">
+flowchart LR
+  ticket[Customer ticket] --> agent[Agent]
+  policies[policies/*.md] --> agent
+  rag[(pgvector RAG)] --> agent
+  agent --> reply[Reply]
+      </div>
+      <p class="diagram-caption">Static policies always loaded. Knowledge base retrieved on demand via RAG.</p>
+    </div>
+    <div class="code-block">
+      <span class="lang-label">policies/refund-policy.md</span>
+      <pre><code class="language-markdown">## Refund authority
+- Under $50: auto-approve
+- $50-200: document reason and approve
+- Over $200: escalate to human
+</code></pre>
+    </div>
+    <div class="callout callout-red">
+      <span class="callout-label">What breaks without it</span>
+      <p>Agent invents policies. Refunds anyone for any amount. Cannot answer product questions because it has no catalog access.</p>
+    </div>
+    <div class="callout callout-green">
+      <span class="callout-label">What fixes it</span>
+      <p>Markdown files for policies, RAG over pgvector for knowledge base, identity in CLAUDE.md.</p>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="s2">
+  <div class="container">
+    <span class="section-number">02</span>
+    <h2>Tool access via MCP</h2>
+    <p class="section-tagline">A model that cannot read your data is a chatbot, not an agent.</p>
+    <p>Model Context Protocol (MCP) servers expose typed tools to the agent. Each tool wraps a database query, an API call, or a side effect. The agent discovers tools at runtime — no hardcoded function lists in the prompt.</p>
+    <div class="diagram-wrap" role="img" aria-label="Tool access flow: agent calls MCP server which talks to the customer database and external APIs.">
+      <div class="mermaid">
+flowchart LR
+  agent[Agent] -->|tool call| mcp[MCP server]
+  mcp --> db[(Customer DB)]
+  mcp --> api[Stripe / Shipping API]
+      </div>
+      <p class="diagram-caption">Tools live behind MCP servers. Agent talks to MCP; MCP talks to the world.</p>
+    </div>
+    <div class="callout callout-red">
+      <span class="callout-label">What breaks without it</span>
+      <p>Agent fabricates order numbers. Cannot verify customer identity. Cannot actually issue a refund — only describe what one would look like.</p>
+    </div>
+    <div class="callout callout-green">
+      <span class="callout-label">What fixes it</span>
+      <p>Custom MCP servers with typed schemas. Permission scopes baked into the server, not the prompt.</p>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="s3">
+  <div class="container">
+    <span class="section-number">03</span>
+    <h2>Task orchestration</h2>
+    <p class="section-tagline">One model call cannot solve a multi-issue ticket.</p>
+    <p>The Claude Agent SDK runs a think-act-observe loop: the agent reasons, calls a tool, sees the result, reasons again. <code>max_turns</code> caps runaway loops. Mid-loop reflection improves multi-step coherence.</p>
+    <div class="callout callout-red">
+      <span class="callout-label">What breaks without it</span>
+      <p>Agent tries to do everything in one response. Refunds the wrong order. Forgets to cancel the subscription after issuing the refund. Multi-issue tickets become single-issue replies.</p>
+    </div>
+    <div class="callout callout-green">
+      <span class="callout-label">What fixes it</span>
+      <p>Claude Agent SDK with explicit turn limits, escalation triggers, and tool-result reflection.</p>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="s4">
+  <div class="container">
+    <span class="section-number">04</span>
+    <h2>Guardrails</h2>
+    <p class="section-tagline">Probabilistic safety is not safety.</p>
+    <p>NeMo Guardrails enforces deterministic input and output rules via Colang. Social engineering, PII leaks, competitor mentions, and forbidden actions block before or after the model — not depending on the model.</p>
+    <div class="diagram-wrap" role="img" aria-label="Guardrails flow: ticket through input rails to agent, output rails to reply, blocked items routed to escalation.">
+      <div class="mermaid">
+flowchart LR
+  in[Ticket] --> input[Input rails]
+  input -->|allow| agent[Agent]
+  agent --> output[Output rails]
+  output -->|allow| reply[Reply]
+  input -.->|block| esc[Escalate]
+  output -.->|block| esc
+      </div>
+    </div>
+    <div class="callout callout-red">
+      <span class="callout-label">What breaks without it</span>
+      <p>Social engineering succeeds 30-60% of the time. Agent leaks PII when asked nicely. Competitor mentions go unchallenged.</p>
+    </div>
+    <div class="callout callout-green">
+      <span class="callout-label">What fixes it</span>
+      <p>NeMo Guardrails with Colang rules. Deterministic regex on output. LLM-judged categories layered on top.</p>
+    </div>
+  </div>
+</section>
+
 <!-- Sections 1-9 added in subsequent tasks -->
 
 </body>
