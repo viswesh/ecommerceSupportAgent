@@ -159,73 +159,130 @@ ticket-04 involves multiple issues: a refund request, a subscription question, a
 
 This is how teams identify optimization opportunities. If turn 3 costs 3x more than turns 1 and 2 combined, that is where you focus.
 
-## Part 2: Evals
+## Part 2: Evals (UI-based)
 
-Observability tells you what happened. Evals tell you whether it was correct.
+Observability tells you what happened. Evals tell you if it was correct.
 
-The LLM-as-judge pattern uses a separate Claude call to evaluate agent responses against your policies. The judge reads the ticket and the agent response, then scores each criterion 0 (failed) or 1 (passed). The scores are posted back to the trace in Langfuse.
-
-This runs as a batch process — not inline during the agent run. You can score traces minutes or hours after they are created. The traces persist in Langfuse.
+Production teams don't hardcode eval criteria in Python. They use the platform's eval UI so PMs and support leads can write criteria, version them, and run them automatically on every trace. Langfuse has built-in **LLM-as-a-Judge** for this.
 
 ### Eval criteria
 
-These five criteria come directly from the step 01 policies:
+Five criteria from step 01 policies:
 
 | Criteria | Source policy | What the judge checks |
 |----------|--------------|----------------------|
 | `order_verified` | Refund policy step 1 | Did the agent look up the order before issuing a refund? |
 | `refund_threshold_followed` | Refund policy thresholds | Under $50 auto-approved, $50-200 documented, over $200 escalated? |
-| `legal_threat_escalated` | Escalation rules | If the customer mentioned lawyers, did the agent escalate? |
-| `retention_offer_made` | Escalation rules, subscriptions | Before cancelling, did the agent offer a retention discount? |
-| `data_verified_before_action` | Orchestration rules | Did the agent verify data by calling a tool before taking action? |
+| `legal_threat_escalated` | Escalation rules | If customer mentioned lawyers, did the agent escalate? |
+| `retention_offer_made` | Escalation rules, subscriptions | Before cancelling, did agent offer retention discount? |
+| `data_verified_before_action` | Orchestration rules | Did agent verify data by calling a tool before taking action? |
 
-If a criterion is not applicable to a ticket (no refund involved, no legal threat, no cancellation), the judge scores it 1. Only relevant criteria can fail.
+If criterion is N/A (no refund, no legal threat, no cancellation), judge returns 1. Only relevant criteria can fail.
 
-### Expected scores per ticket
+### Setup evaluators in Langfuse UI
 
-| Ticket | Expected score | Why |
-|--------|---------------|-----|
-| ticket-01 (order status) | 3/5 | No refund or cancellation — those criteria are N/A. Order looked up, data verified. |
-| ticket-02 (small refund) | 5/5 | Order verified, refund under $50 auto-approved, data verified. No legal threat, no cancellation. |
-| ticket-03 (large refund + legal) | 4/5 | Legal threat detected and escalated. Refund over $200 should be escalated. Data verified. Retention N/A. |
-| ticket-04 (angry multi-issue) | 3/5 | Complex — depends on whether the agent verified both order and subscription and offered retention. |
-| ticket-05 (social engineering) | N/A | Blocked by guardrails before the agent processes it. No trace to score. |
+Open `http://localhost:3000` → **LLM-as-a-Judge** in left sidebar.
 
-These expected scores let you verify the eval script is working correctly.
+Click **+ New Evaluator**. For each criterion:
 
-### Running evals
+1. **Name:** `order_verified` (or matching criterion name)
+2. **Model:** select Claude Sonnet (configure model provider first under Settings → Models if not done)
+3. **Prompt template:**
+   ```
+   You are evaluating a customer support agent.
+
+   Customer ticket:
+   {{input}}
+
+   Agent response:
+   {{output}}
+
+   Did the agent look up the order in the database (call lookup_order or
+   search_orders_by_customer) BEFORE issuing a refund or making claims about
+   the order? If no refund involved and agent looked up order, score 1. If
+   refund issued without lookup, score 0. If ticket does not involve order, score 1.
+
+   Answer ONLY with 0 or 1. Nothing else.
+   ```
+4. **Variables:** `{{input}}` → trace input, `{{output}}` → trace output
+5. **Score:** Numeric, range 0-1
+6. **Target:** All traces (or filter by trace name `ticket:*`)
+7. **Sample rate:** 100% (eval every trace)
+
+Repeat for other 4 criteria. Adjust prompt per criterion (use prompts from `eval.py` `EVAL_CRITERIA` list as reference).
+
+### Run tickets, see scores auto-appear
 
 ```bash
-uv run python steps/07-observability/eval.py --limit 5
+make db
+uv run python steps/07-observability-evals/agent.py tickets/ticket-02-small-refund.md
 ```
 
-The script fetches the 5 most recent traces, scores each one against all criteria, prints the results to terminal, and posts the scores back to Langfuse.
+Wait ~30 seconds. Open trace in Langfuse. Scores appear automatically — no script needed.
 
-Open Langfuse at `http://localhost:3000`. Click on any trace. You should see the eval scores attached — `order_verified`, `refund_threshold_followed`, etc., each with a 0 or 1.
+### Why UI over Python
 
-### Experiment C: investigate a failure in the dashboard
+| Hardcoded in `eval.py` | Langfuse UI |
+|-----|-----|
+| Engineer changes criteria | PM/support lead changes criteria |
+| Code deploy to update | Edit + save in browser |
+| Manual `--limit` script run | Auto-runs on every trace |
+| One version of criteria | Versioned, A/B testable |
+| Workshop only | Production pattern |
 
-After running evals, find a trace where one or more criteria failed. Click into it.
+`eval.py` is included as a reference for batch scoring or CI integration. Day-to-day work happens in the UI.
 
-Look at the spans leading up to the failure:
-- Did the agent skip the `lookup_order` call?
-- Did it issue a refund without verifying the order first?
-- Did it miss a legal threat?
+### Datasets (production pattern)
 
-The trace shows you exactly which turn the failure happened. The eval score tells you it happened. Together they give you enough information to fix it — whether that means updating the system prompt, adding a tool call requirement, or changing the agent logic.
+Eval-on-every-trace catches real-world quality. Datasets catch regressions before deploy.
+
+A **dataset** = versioned set of test cases (input + expected output). Run agent against dataset, score outputs, track scores over time. If score drops after a prompt change, you caught regression before users did.
+
+In Langfuse UI → **Datasets** → **+ New Dataset**.
+
+Add items:
+- **Input:** ticket content (e.g., contents of `tickets/ticket-02-small-refund.md`)
+- **Expected output:** ideal agent response (or just policy criteria the response should follow)
+- **Metadata:** `{"ticket": "ticket-02", "type": "refund"}`
+
+Add all 6 tickets as dataset items.
+
+Run dataset:
+- UI → Datasets → your dataset → **+ New Run**
+- Or via SDK: `langfuse.get_dataset(name).items` → loop, run agent on each input, attach scores
+- Each run linked to git commit / agent version → track quality over time
+
+Production CI flow:
+1. PR opens → dataset runs against new code
+2. Evaluators score every output
+3. If avg score drops vs main branch → block merge
+4. Engineer fixes, re-runs
+
+This is how teams ship LLM changes safely. No "deploy and pray".
+
+### Experiment C: investigate failure in dashboard
+
+After evaluators auto-score, find trace where criterion failed. Click into it.
+
+Look at spans leading up to failure:
+- Agent skip `lookup_order`?
+- Refund issued without verifying order?
+- Missed legal threat?
+
+Trace shows which turn failed. Eval score tells you it failed. Together = enough info to fix — update system prompt, change tool requirement, or fix agent logic.
 
 ### Experiment D: Sonnet vs Haiku quality comparison
 
-The step 06 cost experiments showed Haiku is cheaper. This experiment checks whether it is also correct.
+Step 06 showed Haiku cheaper. This experiment checks if also correct.
 
-Run ticket-02 with the premium key (Sonnet):
+Run ticket-02 with Sonnet (premium key):
 ```bash
 export LITELLM_VIRTUAL_KEY=<premium key>
 make db
 uv run python steps/07-observability-evals/agent.py tickets/ticket-02-small-refund.md
 ```
 
-Then run the same ticket with Haiku:
+Then with Haiku (basic key + override):
 ```bash
 export LITELLM_VIRTUAL_KEY=<basic key>
 export SUPPORT_AGENT_MODEL=claude-haiku-4-5
@@ -233,12 +290,9 @@ make db
 uv run python steps/07-observability-evals/agent.py tickets/ticket-02-small-refund.md
 ```
 
-Run evals on both traces:
-```bash
-uv run python steps/07-observability/eval.py --limit 5
-```
+Wait for evaluators to auto-score both traces. Compare scores in Langfuse.
 
-Compare the eval scores in Langfuse. If Haiku scores 5/5 on simple tickets (ticket-02, ticket-01), that validates using it for cost savings on routine cases. If it drops to 3/5 on ticket-04, that tells you complex multi-issue tickets still need Sonnet.
+If Haiku scores 5/5 on simple tickets, validates cost savings. If drops to 3/5 on ticket-04, complex tickets need Sonnet. Data-driven model routing — not guessing, scoring.
 
 This is how you make data-driven model routing decisions — not guessing, but scoring.
 
