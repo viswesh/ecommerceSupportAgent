@@ -71,7 +71,7 @@ ecommerceSupportAgent/          <-- you are here, always run commands from here
     04-guardrails/                add safety gates (NeMo Guardrails)
     05-memory/                    add persistent memory (Mem0)
     06-cost-controls/             add model routing and budgets (LiteLLM)
-    07-observability/             add tracing (Langfuse)
+    07-observability-evals/       add tracing + evals (Langfuse)
     08-sandbox/                   add per-ticket isolation (E2B)
     09-complete/                  everything wired together
 ```
