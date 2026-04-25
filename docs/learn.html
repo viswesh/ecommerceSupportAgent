@@ -237,7 +237,64 @@ flowchart LR
   </div>
 </section>
 
-<!-- Sections 1-9 added in subsequent tasks -->
+<section class="section" id="s9">
+  <div class="container">
+    <span class="section-number">09</span>
+    <h2>Putting it together</h2>
+    <p class="section-tagline">The full harness, one diagram.</p>
+    <p>Eight components. Each one preventing a specific failure. Together they form the boundary that turns a chatbot into a production agent.</p>
+    <p><a href="./architecture.html">→ Open the full reference architecture</a></p>
+    <h3 style="margin-top: var(--sp-5)">The toolchain</h3>
+    <div class="tool-grid">
+      <div class="tool-card">
+        <div class="tool-name">Claude Agent SDK</div>
+        <p class="tool-desc">Agent loop and tool orchestration.</p>
+        <div class="tool-meta"><span class="tag tag-paid">API</span><span class="tag tag-oss">SDK</span></div>
+      </div>
+      <div class="tool-card">
+        <div class="tool-name">MCP servers</div>
+        <p class="tool-desc">Typed tool access to your data.</p>
+        <div class="tool-meta"><span class="tag tag-free">Custom</span></div>
+      </div>
+      <div class="tool-card">
+        <div class="tool-name">NeMo Guardrails</div>
+        <p class="tool-desc">Deterministic input + output rails.</p>
+        <div class="tool-meta"><span class="tag tag-oss">Apache 2.0</span></div>
+      </div>
+      <div class="tool-card">
+        <div class="tool-name">Mem0</div>
+        <p class="tool-desc">Conversation memory + RAG.</p>
+        <div class="tool-meta"><span class="tag tag-oss">MIT</span></div>
+      </div>
+      <div class="tool-card">
+        <div class="tool-name">LiteLLM</div>
+        <p class="tool-desc">Cost controls + model routing.</p>
+        <div class="tool-meta"><span class="tag tag-oss">MIT</span></div>
+      </div>
+      <div class="tool-card">
+        <div class="tool-name">Langfuse</div>
+        <p class="tool-desc">Self-hosted traces + evals.</p>
+        <div class="tool-meta"><span class="tag tag-oss">MIT</span></div>
+      </div>
+      <div class="tool-card">
+        <div class="tool-name">E2B</div>
+        <p class="tool-desc">Per-ticket sandbox.</p>
+        <div class="tool-meta"><span class="tag tag-paid">Free tier</span></div>
+      </div>
+      <div class="tool-card">
+        <div class="tool-name">pgvector + Neo4j</div>
+        <p class="tool-desc">Vector + graph storage.</p>
+        <div class="tool-meta"><span class="tag tag-oss">PostgreSQL · GPL</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer class="footer">
+  <div class="container">
+    <p><a href="./index.html">← Workshop landing</a> · <a href="./architecture.html">Architecture →</a> · <a href="./deck/">Slides →</a></p>
+  </div>
+</footer>
 
 </body>
 </html>
