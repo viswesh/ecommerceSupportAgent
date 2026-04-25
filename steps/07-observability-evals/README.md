@@ -22,6 +22,21 @@ Recommended minimum: 16GB RAM. If containers are slow to start or keep restartin
 docker compose -f steps/05-memory/docker-compose.yml stop neo4j
 ```
 
+## What are these containers
+
+Langfuse splits storage and processing across several services:
+
+- **PostgreSQL** — structured data: users, projects, API keys, settings.
+- **ClickHouse** — column-oriented analytics database. Stores high-volume trace and observation data. Optimized for fast aggregations across millions of rows ("avg latency across all traces last week").
+- **Redis** — in-memory cache and job queue. Buffers incoming traces before they hit ClickHouse, caches dashboard queries.
+- **MinIO** — S3-compatible object storage running locally. Holds large blobs like full prompt/response payloads. Database stores a pointer, MinIO stores the content.
+- **Langfuse Web** — frontend and REST API at `localhost:3000`. Dashboard, trace viewer, auth, public API for SDKs.
+- **Langfuse Worker** — background processor. Ingests traces async, computes aggregations, runs scheduled jobs. Separated from Web so trace ingestion doesn't slow down the dashboard.
+
+Your `agent.py` only talks to the Langfuse SDK. SDK calls Langfuse Web. Web hands work to the Worker. Worker writes to ClickHouse/PostgreSQL/MinIO. You never touch ClickHouse or MinIO directly — implementation details.
+
+**OpenTelemetry (OTEL)** is not a container. It's the protocol LiteLLM uses to send traces to Langfuse via the `callbacks: ["langfuse"]` config in step 06.
+
 ## What is in this folder
 
 ```
