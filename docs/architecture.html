@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Agent Harness — Reference Architecture</title>
+<link rel="stylesheet" href="./assets/css/tokens.css">
+<link rel="stylesheet" href="./assets/css/base.css">
+<link rel="stylesheet" href="./assets/css/components.css">
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+<script src="./assets/js/mermaid-init.js" defer></script>
+</head>
+<body>
+<div class="grain"></div>
+
+<section class="hero">
+  <div class="container-wide">
+    <span class="hero-label">— Reference architecture</span>
+    <h1>The agent harness, <em>fully wired</em>.</h1>
+    <p class="hero-sub">Eight components. Containerized. Production-shaped.</p>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container-wide">
+    <div class="diagram-wrap">
+      <div class="mermaid">
+flowchart TB
+  subgraph Client
+    user[Customer ticket]
+  end
+
+  subgraph "Safety Layer"
+    g1[Input guardrails<br/>NeMo Guardrails]
+    g2[Output guardrails<br/>NeMo Guardrails + regex]
+  end
+
+  subgraph "Agent Loop"
+    agent[Claude Agent SDK<br/>think · act · observe]
+  end
+
+  subgraph "Context"
+    pol[Policies<br/>markdown files]
+    rag[(pgvector<br/>knowledge RAG)]
+    mem[(Mem0<br/>conversation memory)]
+  end
+
+  subgraph "Tool Plane"
+    mcp[MCP servers]
+    sandbox[E2B sandbox<br/>per ticket]
+    db[(SQLite<br/>customer DB)]
+  end
+
+  subgraph "Infra Plane"
+    proxy[LiteLLM<br/>cost + routing]
+    obs[Langfuse<br/>traces + evals]
+  end
+
+  user --> g1 --> agent
+  agent --> pol
+  agent --> rag
+  agent --> mem
+  agent --> mcp
+  mcp --> sandbox --> db
+  agent --> g2 --> reply[Customer reply]
+  agent -.->|cost gate| proxy
+  agent -.->|spans| obs
+      </div>
+      <p class="diagram-caption">Solid arrows = request path. Dashed = cross-cutting (cost, observability).</p>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container-wide">
+    <span class="section-number">— Components</span>
+    <h2>What each piece does</h2>
+    <table class="comparison">
+      <thead>
+        <tr><th>Component</th><th>Tool</th><th>What it solves</th><th>Container / Port</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Context engineering</td><td>Markdown policies + pgvector RAG</td><td>Agent does not know your business rules</td><td>pgvector :5434</td></tr>
+        <tr><td>Tool access</td><td>MCP servers</td><td>Agent cannot read or write your data</td><td>local stdio</td></tr>
+        <tr><td>Orchestration</td><td>Claude Agent SDK</td><td>Multi-step reasoning across tickets</td><td>in-process</td></tr>
+        <tr><td>Guardrails</td><td>NeMo Guardrails</td><td>Probabilistic safety is not enough</td><td>in-process</td></tr>
+        <tr><td>Memory</td><td>Mem0 + pgvector</td><td>Customer re-explains every interaction</td><td>pgvector :5434</td></tr>
+        <tr><td>Cost controls</td><td>LiteLLM proxy</td><td>Ticket spike drains AI budget</td><td>:4000 (PG :5435)</td></tr>
+        <tr><td>Observability + evals</td><td>Langfuse self-hosted</td><td>You cannot debug what you cannot see</td><td>:3000 (PG :5436)</td></tr>
+        <tr><td>Sandbox</td><td>E2B</td><td>Tool execution touches production</td><td>per-ticket VM</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container-wide">
+    <span class="section-number">— Data flow</span>
+    <h2>How a ticket moves through</h2>
+    <div class="flow-step">
+      <span class="flow-number">01</span>
+      <div class="flow-content">
+        <h4>Ingest + input guardrails</h4>
+        <p>Ticket text passes through NeMo input rails. Social engineering and PII leak attempts blocked deterministically before the model sees them.</p>
+      </div>
+    </div>
+    <div class="flow-step">
+      <span class="flow-number">02</span>
+      <div class="flow-content">
+        <h4>Context assembly</h4>
+        <p>Policies (markdown), retrieved knowledge base articles (RAG over pgvector), and conversation memory (Mem0) merged into the system prompt.</p>
+      </div>
+    </div>
+    <div class="flow-step">
+      <span class="flow-number">03</span>
+      <div class="flow-content">
+        <h4>Agent loop</h4>
+        <p>Claude Agent SDK runs the think-act-observe cycle. Each tool call goes through MCP into the per-ticket E2B sandbox.</p>
+      </div>
+    </div>
+    <div class="flow-step">
+      <span class="flow-number">04</span>
+      <div class="flow-content">
+        <h4>Cost + observability cross-cuts</h4>
+        <p>Every model call routes through LiteLLM (model selection, budget enforcement, fallback). Every span streams to Langfuse for trace + eval scoring.</p>
+      </div>
+    </div>
+    <div class="flow-step">
+      <span class="flow-number">05</span>
+      <div class="flow-content">
+        <h4>Output guardrails + reply</h4>
+        <p>Final response passes through output rails (regex + LLM-judged). Approved reply ships to the customer; rejected output triggers escalation.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer class="footer">
+  <div class="container-wide">
+    <p><a href="./index.html">← Workshop landing</a> · <a href="./learn.html">Ramp-up guide →</a> · <a href="./deck/">Slides →</a></p>
+  </div>
+</footer>
+
+</body>
+</html>
