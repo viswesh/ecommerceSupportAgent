@@ -159,6 +159,84 @@ flowchart LR
   </div>
 </section>
 
+<section class="section" id="s5">
+  <div class="container">
+    <span class="section-number">05</span>
+    <h2>Memory + RAG</h2>
+    <p class="section-tagline">A customer should not have to re-explain.</p>
+    <p>Mem0 stores conversation memory in pgvector. RAG over the same vector store retrieves knowledge base articles on demand. Token usage drops from "load everything" (~4k tokens) to "load relevant only" (~400-800 tokens).</p>
+    <div class="callout callout-red">
+      <span class="callout-label">What breaks without it</span>
+      <p>Every interaction is stateless. Customer #142 explains the broken cable for the third time. Knowledge base loads in full on every turn — context window pressure, cost waste.</p>
+    </div>
+    <div class="callout callout-green">
+      <span class="callout-label">What fixes it</span>
+      <p>Mem0 for memory persistence. pgvector for RAG over knowledge articles. Embedding-driven retrieval scoped to the current ticket.</p>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="s6">
+  <div class="container">
+    <span class="section-number">06</span>
+    <h2>Cost controls</h2>
+    <p class="section-tagline">A spike should not drain your budget.</p>
+    <p>LiteLLM proxies all model calls. Virtual keys per team enforce per-day budgets. Tiered routing sends classification to Haiku, response generation to Sonnet, complex reasoning to Opus. Fallback chains handle rate limits.</p>
+    <div class="diagram-wrap" role="img" aria-label="Cost controls flow: agent through LiteLLM proxy on port 4000 routes to Haiku for classification, Sonnet for response, Opus for complex reasoning. Budget gating returns 429 when exceeded.">
+      <div class="mermaid">
+flowchart LR
+  agent[Agent] --> proxy[LiteLLM :4000]
+  proxy -->|classify| haiku[Haiku]
+  proxy -->|respond| sonnet[Sonnet]
+  proxy -->|complex| opus[Opus]
+  proxy -.budget.-> stop[Block + 429]
+      </div>
+    </div>
+    <div class="callout callout-red">
+      <span class="callout-label">What breaks without it</span>
+      <p>One ticket spike on a holiday drains the AI budget overnight. Every call routes to the most expensive model. No way to cap per-team spend.</p>
+    </div>
+    <div class="callout callout-green">
+      <span class="callout-label">What fixes it</span>
+      <p>LiteLLM proxy with virtual keys, tiered routing, and per-team budgets enforced at the proxy layer.</p>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="s7">
+  <div class="container">
+    <span class="section-number">07</span>
+    <h2>Observability + evals</h2>
+    <p class="section-tagline">You cannot debug what you cannot see.</p>
+    <p>Langfuse self-hosted captures every trace: nested spans for context assembly, RAG retrieval, memory recall, each LLM turn, each tool call. Eval scores attach to traces via LLM-as-judge running against your written policies.</p>
+    <div class="callout callout-red">
+      <span class="callout-label">What breaks without it</span>
+      <p>Agent issues 47 refunds at 3am. You learn about it from a customer ticket the next day. No idea which turn went wrong, which tool returned bad data, or which policy the model violated.</p>
+    </div>
+    <div class="callout callout-green">
+      <span class="callout-label">What fixes it</span>
+      <p>Langfuse session-level traces, datasets for systematic evaluation, LLM-as-judge evaluators scored against policy criteria.</p>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="s8">
+  <div class="container">
+    <span class="section-number">08</span>
+    <h2>Per-ticket sandbox</h2>
+    <p class="section-tagline">A bug in a tool should not touch production.</p>
+    <p>Each ticket spawns a fresh E2B sandbox. The agent's tool calls execute inside the sandbox, not on the host. Side effects are contained: a malformed SQL query, a runaway loop, or a prompt injection cannot escape into the real customer database.</p>
+    <div class="callout callout-red">
+      <span class="callout-label">What breaks without it</span>
+      <p>Tool execution runs against your live database. A bug in <code>issue_refund</code> mutates production state. Prompt injection becomes RCE on the host.</p>
+    </div>
+    <div class="callout callout-green">
+      <span class="callout-label">What fixes it</span>
+      <p>E2B sandbox per ticket. Disposable filesystem. Scoped credentials. Multi-tenant isolation by construction.</p>
+    </div>
+  </div>
+</section>
+
 <!-- Sections 1-9 added in subsequent tasks -->
 
 </body>
