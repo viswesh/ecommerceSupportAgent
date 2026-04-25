@@ -1,0 +1,188 @@
+/* docs/assets/css/components.css
+   Cards, callouts, tables, code blocks, tool grid, flow steps.
+   Depends on tokens.css and base.css. */
+
+/* Callouts */
+.callout {
+  background: var(--surface-raised);
+  border-left: 3px solid var(--accent);
+  padding: var(--sp-3) var(--sp-4);
+  margin: var(--sp-4) 0;
+  border-radius: 0 4px 4px 0;
+}
+.callout-label {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: var(--sp-2);
+  display: block;
+}
+.callout p { margin-bottom: var(--sp-2); }
+.callout p:last-child { margin-bottom: 0; }
+.callout-red    { border-left-color: var(--red); }
+.callout-green  { border-left-color: var(--green); }
+.callout-blue   { border-left-color: var(--blue); }
+.callout-red    .callout-label { color: var(--red); }
+.callout-green  .callout-label { color: var(--green); }
+.callout-blue   .callout-label { color: var(--blue); }
+
+/* Code block */
+.code-block {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  margin: var(--sp-4) 0;
+  overflow: hidden;
+}
+.code-block .lang-label {
+  display: block;
+  background: var(--surface-raised);
+  border-bottom: 1px solid var(--border);
+  padding: var(--sp-2) var(--sp-3);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+.code-block pre { margin: 0; padding: var(--sp-3); overflow-x: auto; }
+.code-block pre code { font-family: var(--font-mono); font-size: 0.875rem; line-height: 1.6; }
+
+/* Tool grid */
+.tool-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: var(--sp-3);
+  margin: var(--sp-4) 0;
+}
+.tool-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: var(--sp-3);
+  transition: border-color 0.15s ease;
+}
+.tool-card:hover { border-color: var(--accent); }
+.tool-card:focus-within { border-color: var(--accent); outline: 2px solid var(--accent); outline-offset: 2px; }
+.tool-name { font-family: var(--font-display); font-size: 1.25rem; margin-bottom: var(--sp-2); }
+.tool-desc { color: var(--text-muted); font-size: 0.9375rem; margin-bottom: var(--sp-3); }
+.tool-meta { display: flex; gap: var(--sp-2); flex-wrap: wrap; }
+.tag {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 12px;
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+.tag-free { background: #1a7a3a12; color: var(--green); }
+.tag-paid { background: #c5303012; color: var(--red); }
+.tag-oss  { background: #2563eb12; color: var(--blue); }
+
+/* Comparison table */
+.comparison {
+  width: 100%;
+  border-collapse: collapse;
+  margin: var(--sp-4) 0;
+  font-size: 0.9375rem;
+}
+.comparison th {
+  text-align: left;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  padding: var(--sp-2) var(--sp-3);
+  border-bottom: 1px solid var(--border);
+}
+.comparison td {
+  padding: var(--sp-3);
+  border-bottom: 1px solid var(--border);
+  vertical-align: top;
+}
+.comparison tr:hover td { background: var(--surface-raised); }
+
+/* Flow step */
+.flow-step {
+  display: flex;
+  gap: var(--sp-3);
+  padding: var(--sp-3) 0;
+  border-bottom: 1px solid var(--border);
+}
+.flow-step:last-child { border-bottom: 0; }
+.flow-number {
+  flex: 0 0 2.5rem;
+  font-family: var(--font-mono);
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--accent);
+}
+.flow-content h4 { font-family: var(--font-display); font-size: 1.25rem; margin-bottom: var(--sp-1); }
+.flow-content p { color: var(--text-muted); }
+
+/* Diagram wrap */
+.diagram-wrap {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: var(--sp-4);
+  margin: var(--sp-4) 0;
+  overflow-x: auto;
+}
+.diagram-wrap .mermaid { font-family: var(--font-mono); }
+.diagram-caption {
+  margin-top: var(--sp-2);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+/* Failure card grid (landing) */
+.failure-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: var(--sp-3);
+  margin: var(--sp-4) 0;
+}
+.failure-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--red);
+  border-radius: 0 6px 6px 0;
+  padding: var(--sp-4);
+}
+.failure-card h4 {
+  font-family: var(--font-mono);
+  font-size: 0.875rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--red);
+  margin-bottom: var(--sp-2);
+}
+.failure-card p { color: var(--text-muted); font-size: 0.9375rem; margin: 0; }
+
+/* TOC */
+.toc {
+  position: sticky; top: 0;
+  background: var(--bg);
+  border-bottom: 1px solid var(--border);
+  z-index: 100;
+  padding: var(--sp-2) 0;
+}
+.toc-inner { display: flex; gap: var(--sp-4); overflow-x: auto; scrollbar-width: none; }
+.toc-inner::-webkit-scrollbar { display: none; }
+.toc a {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  text-decoration: none;
+  white-space: nowrap;
+  color: var(--text-muted);
+}
+.toc a:hover, .toc a:focus-visible { color: var(--accent); outline: none; }
