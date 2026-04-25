@@ -1,5 +1,7 @@
 # Agent Harness Workshop
 
+> 📺 [Workshop landing](https://viswesh.github.io/ecommerceSupportAgent/) · [Architecture](https://viswesh.github.io/ecommerceSupportAgent/architecture.html) · [Slides](https://viswesh.github.io/ecommerceSupportAgent/deck/) · [Ramp-up guide](https://viswesh.github.io/ecommerceSupportAgent/learn.html)
+
 Build a production support agent for ShopHarness, a fake e-commerce company. Each step adds one harness component. By the end you have a complete agent with sandboxing, context engineering, tool access, orchestration, guardrails, memory, cost controls, and observability.
 
 ## Setup (do this once)
@@ -46,9 +48,12 @@ ecommerceSupportAgent/          <-- you are here, always run commands from here
     seed-data.sql                 seed script
     shopharness.db                generated (gitignored)
 
-  docs/                         learning materials
-    learn.html                    ramp-up guide with architecture diagrams
-    WORKSHOP-PLAN.md              detailed workshop plan
+  docs/                         public site (deployed to GitHub Pages)
+    index.html                    workshop landing page
+    learn.html                    ramp-up guide
+    architecture.html             reference architecture
+    deck/                         Reveal.js presentation slides
+    assets/                       shared CSS + JS
 
   tickets/                      test scenarios (6 tickets)
     ticket-01-order-status.md     simple order check
@@ -83,7 +88,7 @@ make db             # reseeds the database with clean data
 
 ## Learning Guide
 
-Before starting, or if you want to understand the concepts behind each step, open `docs/learn.html` in your browser. It covers every harness component with architecture diagrams, tool explanations, and code examples.
+Before starting, or to understand the concepts behind each step, visit the [public ramp-up guide](https://viswesh.github.io/ecommerceSupportAgent/learn.html) — or open `docs/learn.html` locally in a browser.
 
 ## Utility Commands
 
