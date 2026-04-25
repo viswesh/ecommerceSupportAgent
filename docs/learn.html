@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Agent Harness — Ramp-up Guide</title>
+<link rel="stylesheet" href="./assets/css/tokens.css">
+<link rel="stylesheet" href="./assets/css/base.css">
+<link rel="stylesheet" href="./assets/css/components.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css">
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script src="./assets/js/mermaid-init.js" defer></script>
+<script src="./assets/js/highlight-init.js" defer></script>
+</head>
+<body>
+<div class="grain"></div>
+
+<section class="hero">
+  <div class="container">
+    <span class="hero-label">— Ramp-up guide</span>
+    <h1>An agent harness, <em>built piece by piece</em>.</h1>
+    <p class="hero-sub">Eight components, each one fixing a specific failure. Read top to bottom or jump to a step.</p>
+  </div>
+</section>
+
+<nav class="toc" aria-label="Table of contents">
+  <div class="container toc-inner">
+    <a href="#s0">00 · What is a harness</a>
+    <a href="#s1">01 · Context</a>
+    <a href="#s2">02 · Tools</a>
+    <a href="#s3">03 · Orchestration</a>
+    <a href="#s4">04 · Guardrails</a>
+    <a href="#s5">05 · Memory</a>
+    <a href="#s6">06 · Cost</a>
+    <a href="#s7">07 · Observability</a>
+    <a href="#s8">08 · Sandbox</a>
+    <a href="#s9">09 · Putting it together</a>
+  </div>
+</nav>
+
+<section class="section" id="s0">
+  <div class="container">
+    <span class="section-number">00</span>
+    <h2>What is an agent harness</h2>
+    <p class="section-tagline">A model is not a product.</p>
+    <p>An agent harness is the surrounding infrastructure that turns a language model into a production system. The model decides; the harness keeps the deciding safe, scoped, observable, and affordable.</p>
+    <p>Without a harness, every failure mode the model has becomes a failure mode of your business. With one, those failures become bugs you can debug and fix.</p>
+    <div class="callout callout-blue">
+      <span class="callout-label">Frame</span>
+      <p>This guide walks through eight harness components. For each: <strong>what breaks without it</strong>, <strong>what tool fixes it</strong>, and <strong>what to look for in production</strong>.</p>
+    </div>
+  </div>
+</section>
+
+<!-- Sections 1-9 added in subsequent tasks -->
+
+</body>
+</html>
