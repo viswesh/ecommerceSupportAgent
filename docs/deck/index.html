@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Agent Harness Workshop — Slides</title>
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5/dist/reset.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5/dist/reveal.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5/dist/theme/white.css" id="theme">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css">
+
+<link rel="stylesheet" href="../assets/css/tokens.css">
+<style>
+  /* Reveal.js theme override using shared design tokens. */
+  :root { --r-background-color: var(--bg); --r-main-color: var(--text); --r-heading-color: var(--text); }
+  .reveal { font-family: var(--font-body); color: var(--text); }
+  .reveal h1, .reveal h2, .reveal h3 { font-family: var(--font-display); font-weight: 400; text-transform: none; letter-spacing: -0.01em; }
+  .reveal h1 em, .reveal h2 em { font-style: italic; color: var(--accent); }
+  .reveal pre, .reveal code { font-family: var(--font-mono); }
+  .reveal section { text-align: left; }
+  .reveal .accent { color: var(--accent); }
+  .reveal .muted  { color: var(--text-muted); }
+  .reveal .label  { font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.15em; text-transform: uppercase; color: var(--text-muted); }
+  .reveal table { font-size: 0.7em; }
+</style>
+</head>
+<body>
+<div class="reveal">
+  <div class="slides">
+    <!-- Slides loaded from external markdown files. Order matches the spec. -->
+    <section data-markdown="slides/01-hook.md"      data-separator="^---$" data-separator-vertical="^--$"></section>
+    <section data-markdown="slides/02-history.md"   data-separator="^---$" data-separator-vertical="^--$"></section>
+    <section data-markdown="slides/03-components-master.md" data-separator="^---$"></section>
+    <section data-markdown="slides/04-component-pairs.md"   data-separator="^---$" data-separator-vertical="^--$"></section>
+    <section data-markdown="slides/05-reference-arch.md"    data-separator="^---$" data-separator-vertical="^--$"></section>
+    <section data-markdown="slides/06-workshop.md"  data-separator="^---$"></section>
+    <section data-markdown="slides/07-qa.md"        data-separator="^---$"></section>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/reveal.js@5/dist/reveal.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/reveal.js@5/plugin/markdown/markdown.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/reveal.js@5/plugin/highlight/highlight.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/reveal.js@5/plugin/notes/notes.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+
+<script>
+  Reveal.initialize({
+    hash: true,
+    slideNumber: 'c/t',
+    transition: 'fade',
+    plugins: [RevealMarkdown, RevealHighlight, RevealNotes],
+  });
+
+  // Mermaid: render on initial load + every slide change.
+  mermaid.initialize({ startOnLoad: false, theme: 'base', themeVariables: {
+    background: '#ffffff', primaryColor: '#fafaf8', primaryTextColor: '#1a1a1a',
+    primaryBorderColor: '#e0ddd5', lineColor: '#6b6b6b',
+    fontFamily: 'Space Mono, monospace',
+  }});
+  function renderMermaid() {
+    document.querySelectorAll('.mermaid:not([data-processed="true"])').forEach((el, i) => {
+      const id = 'mmd-' + Date.now() + '-' + i;
+      const src = el.textContent;
+      mermaid.render(id, src).then(({ svg }) => { el.innerHTML = svg; el.dataset.processed = 'true'; });
+    });
+  }
+  Reveal.on('ready', renderMermaid);
+  Reveal.on('slidechanged', renderMermaid);
+</script>
+</body>
+</html>
