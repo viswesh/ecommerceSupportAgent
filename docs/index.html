@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Agent Harness Workshop — Build AI Agents That Don't Break</title>
+<meta name="description" content="Free 90-minute workshop for engineering leaders. Learn what breaks when AI agents ship without proper harnesses.">
+<link rel="stylesheet" href="./assets/css/tokens.css">
+<link rel="stylesheet" href="./assets/css/base.css">
+<link rel="stylesheet" href="./assets/css/components.css">
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+<script src="./assets/js/mermaid-init.js" defer></script>
+</head>
+<body>
+<div class="grain"></div>
+
+<section class="hero">
+  <div class="container">
+    <span class="hero-label">— Free workshop for engineering leaders</span>
+    <h1>Your team is shipping AI agents <em>without half the guardrails</em>.</h1>
+    <p class="hero-sub">In 90 minutes I will show you what breaks in production and how to fix it. Real code. Real failures. Real cost.</p>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <span class="section-number">01 — The failures</span>
+    <h2>Seven things that go wrong without an agent harness</h2>
+    <div class="failure-grid">
+      <div class="failure-card"><h4>No sandbox</h4><p>Agent runs actions against your live customer database.</p></div>
+      <div class="failure-card"><h4>No guardrails</h4><p>Agent refunds $10,000 instead of $10.</p></div>
+      <div class="failure-card"><h4>No cost controls</h4><p>Ticket spike drains your AI budget overnight.</p></div>
+      <div class="failure-card"><h4>No memory</h4><p>Agent asks the same customer to re-explain their issue every time.</p></div>
+      <div class="failure-card"><h4>No observability</h4><p>You have no idea why it issued 47 refunds at 3am.</p></div>
+      <div class="failure-card"><h4>No context engineering</h4><p>Agent does not know your refund policy or escalation rules.</p></div>
+      <div class="failure-card"><h4>No task orchestration</h4><p>Agent tries to do everything in one step and gets confused.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <span class="section-number">02 — Reference architecture</span>
+    <h2>What a production agent harness looks like</h2>
+    <div class="diagram-wrap">
+      <div class="mermaid">
+flowchart TB
+  user[Customer ticket] --> guard1[Input guardrails]
+  guard1 --> agent[Agent loop]
+  agent --> ctx[Context engineering<br/>policies + RAG]
+  agent --> mem[Memory store]
+  agent --> tools[Tool access<br/>via MCP]
+  tools --> sandbox[Per-ticket sandbox]
+  sandbox --> db[(Customer DB)]
+  agent --> guard2[Output guardrails]
+  guard2 --> reply[Customer reply]
+  agent -.cost.-> proxy[LiteLLM proxy]
+  agent -.trace.-> obs[Langfuse]
+      </div>
+      <p class="diagram-caption">Eight components. Each one prevents a specific failure mode.</p>
+    </div>
+    <p><a href="./architecture.html">See the full architecture reference →</a></p>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <span class="section-number">03 — What you get</span>
+    <h2>After 90 minutes you walk away with</h2>
+    <ul>
+      <li>A working agent repo you can clone and run locally</li>
+      <li>The recording to share with your team</li>
+      <li>An architecture you can adapt to production</li>
+    </ul>
+    <p><a href="./learn.html">Read the ramp-up guide →</a> · <a href="./deck/">View the slides →</a></p>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <span class="section-number">04 — Format</span>
+    <h2>Free. 90 minutes. Zoom. Engineering leaders only.</h2>
+    <p>I run this for engineering leaders shipping AI agents. No sales pitch, no fluff. Working code, real failures, production patterns.</p>
+    <p><a href="https://www.linkedin.com/in/visweshsubramanian/" rel="noopener noreferrer">DM me on LinkedIn for the next session →</a></p>
+  </div>
+</section>
+
+<footer class="footer">
+  <div class="container">
+    <p>Built by Viswesh Subramanian · <a href="https://github.com/viswesh/ecommerceSupportAgent" rel="noopener noreferrer">Source on GitHub</a> · <a href="https://www.linkedin.com/in/visweshsubramanian/" rel="noopener noreferrer">LinkedIn</a></p>
+  </div>
+</footer>
+
+</body>
+</html>
