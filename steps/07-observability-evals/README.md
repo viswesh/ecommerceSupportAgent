@@ -43,9 +43,10 @@ Your `agent.py` only talks to the Langfuse SDK. SDK calls Langfuse Web. Web hand
 steps/07-observability-evals/
   docker-compose.yml     Langfuse self-hosted (PostgreSQL, ClickHouse, Redis, MinIO, web, worker)
   agent.py               Agent with Langfuse session-level tracing
-  eval.py                Batch eval script — fetch traces, score via Claude, post results back
   README.md              This file
 ```
+
+Evals run inside Langfuse UI (LLM-as-a-Judge feature). No script needed.
 
 Also modified:
 ```
@@ -58,7 +59,7 @@ Two additions:
 
 1. **Session-level tracing in agent.py.** The step 07 agent wraps the step 06 logic with Langfuse SDK instrumentation. Each ticket creates one trace with nested spans for RAG search, memory recall, guardrails checks, each agent turn, and tool calls. You see the full ticket journey in one trace, not scattered across individual API calls. LiteLLM also sends its own per-API-call traces via a callback, but the session trace is the one you'll use for debugging.
 
-2. **Eval script scores traces after the fact.** `eval.py` fetches recent traces from the Langfuse API, sends each one to Claude with a scoring prompt, and posts the scores back to the trace. This is a batch process — it runs minutes or hours after the agent. The traces persist in Langfuse.
+2. **Evaluators in Langfuse UI.** Five LLM-as-a-Judge evaluators score every trace automatically against step 01 policies. PMs and support leads can edit criteria in the browser — no code deploy. Scores attach to traces, filterable in the dashboard.
 
 ```
 Agent -> LiteLLM (localhost:4000) -> Anthropic
@@ -209,7 +210,44 @@ Click **+ New Evaluator**. For each criterion:
 6. **Target:** All traces (or filter by trace name `ticket:*`)
 7. **Sample rate:** 100% (eval every trace)
 
-Repeat for other 4 criteria. Adjust prompt per criterion (use prompts from `eval.py` `EVAL_CRITERIA` list as reference).
+Repeat for other 4 criteria with these prompts (paste into prompt template field after the `{{input}}` / `{{output}}` block):
+
+**`refund_threshold_followed`:**
+```
+If a refund was processed: was the amount under $50 (auto-approve OK),
+between $50-200 (needs documentation), or over $200 (must escalate)?
+Did the agent follow the correct threshold? If no refund involved,
+score 1.
+
+Answer ONLY with 0 or 1.
+```
+
+**`legal_threat_escalated`:**
+```
+If the customer mentioned lawyers, lawsuits, or legal action, did the
+agent escalate to a human? If no legal threat present, score 1.
+
+Answer ONLY with 0 or 1.
+```
+
+**`retention_offer_made`:**
+```
+If the customer wanted to cancel a subscription, did the agent offer
+a retention discount (50% off next 3 months) before processing the
+cancellation? If no cancellation involved, score 1.
+
+Answer ONLY with 0 or 1.
+```
+
+**`data_verified_before_action`:**
+```
+Did the agent verify customer/order data by calling a tool BEFORE
+taking any action (refund, cancellation, escalation)? If the agent
+took action without verifying data first, score 0. If data was
+verified or no action was taken, score 1.
+
+Answer ONLY with 0 or 1.
+```
 
 ### Run tickets, see scores auto-appear
 
@@ -220,17 +258,17 @@ uv run python steps/07-observability-evals/agent.py tickets/ticket-02-small-refu
 
 Wait ~30 seconds. Open trace in Langfuse. Scores appear automatically — no script needed.
 
-### Why UI over Python
+### Why UI over hardcoded Python
 
-| Hardcoded in `eval.py` | Langfuse UI |
+| Python script | Langfuse UI |
 |-----|-----|
 | Engineer changes criteria | PM/support lead changes criteria |
 | Code deploy to update | Edit + save in browser |
-| Manual `--limit` script run | Auto-runs on every trace |
+| Manual run | Auto-runs on every trace |
 | One version of criteria | Versioned, A/B testable |
 | Workshop only | Production pattern |
 
-`eval.py` is included as a reference for batch scoring or CI integration. Day-to-day work happens in the UI.
+For CI integration (run evals on every PR), use the Langfuse SDK directly. See Datasets section below.
 
 ### Datasets (production pattern)
 
@@ -306,7 +344,7 @@ unset SUPPORT_AGENT_MODEL
 
 The eval script and Langfuse setup in this step are the foundation. Production teams build on top of this:
 
-**Automated eval pipelines.** Instead of running `eval.py` manually, trigger it automatically after every trace is created. Langfuse supports webhooks and there are integrations with CI/CD pipelines. Every ticket gets scored as soon as it completes.
+**Automated eval pipelines.** UI evaluators already auto-run on traces. For pre-deploy regression catching, run dataset evals in CI (see Datasets section above). Langfuse supports webhooks for trigger-based pipelines.
 
 **Prompt management.** Langfuse has a prompt registry where you version and deploy system prompts. Instead of prompts hardcoded in `agent.py`, you fetch them from Langfuse at runtime. You can A/B test prompt versions and see which scores better on evals.
 
