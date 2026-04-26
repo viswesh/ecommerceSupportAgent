@@ -6,7 +6,7 @@ services:
       POSTGRES_PASSWORD: mem0
       POSTGRES_DB: mem0
     ports:
-      - "5434:5432"
+      - "127.0.0.1:5434:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
@@ -20,8 +20,8 @@ services:
     environment:
       NEO4J_AUTH: neo4j/shopharness
     ports:
-      - "7474:7474"
-      - "7687:7687"
+      - "127.0.0.1:7474:7474"
+      - "127.0.0.1:7687:7687"
     volumes:
       - neo4jdata:/data
     healthcheck:

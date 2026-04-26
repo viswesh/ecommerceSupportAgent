@@ -6,6 +6,8 @@
 #
 # Usage: bash steps/06-cost-controls/setup-keys.sh
 
+set -euo pipefail
+
 LITELLM_URL="http://localhost:4000"
 MASTER_KEY="sk-shopharness-workshop"
 

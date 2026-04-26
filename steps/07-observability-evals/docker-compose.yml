@@ -82,7 +82,7 @@ services:
     restart: always
     depends_on: *langfuse-depends-on
     ports:
-      - 3000:3000
+      - 127.0.0.1:3000:3000
     environment:
       <<: *langfuse-worker-env
       NEXTAUTH_SECRET: ${NEXTAUTH_SECRET:-mysecret} # CHANGEME
@@ -97,7 +97,8 @@ services:
       LANGFUSE_INIT_USER_PASSWORD: ${LANGFUSE_INIT_USER_PASSWORD:-shopharness}
 
   clickhouse:
-    image: docker.io/clickhouse/clickhouse-server
+    # Pinned digest captured 2026-04-26 — replaces floating "no-tag" (= latest).
+    image: docker.io/clickhouse/clickhouse-server@sha256:537014a67ce8bf1f5c79c2e2b26fb30b8285a86ffff03875bb14ed17ea35db62
     restart: always
     user: "101:101"
     environment:
@@ -118,7 +119,8 @@ services:
       start_period: 1s
 
   minio:
-    image: cgr.dev/chainguard/minio
+    # Pinned digest captured 2026-04-26 — replaces floating "no-tag" (= latest).
+    image: cgr.dev/chainguard/minio@sha256:9bc70f39110b736efe8f657999c57b6bc2e26ff9f79ab72e4970f4c45d926e73
     restart: always
     entrypoint: sh
     # create the 'langfuse' bucket before starting the service
@@ -127,7 +129,7 @@ services:
       MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minio}
       MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-miniosecret} # CHANGEME
     ports:
-      - 9090:9000
+      - 127.0.0.1:9090:9000
       - 127.0.0.1:9091:9001
     volumes:
       - langfuse_minio_data:/data

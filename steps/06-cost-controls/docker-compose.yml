@@ -6,7 +6,7 @@ services:
       POSTGRES_PASSWORD: litellm
       POSTGRES_DB: litellm
     ports:
-      - "5435:5432"
+      - "127.0.0.1:5435:5432"
     volumes:
       - litellm-pgdata:/var/lib/postgresql/data
     healthcheck:
@@ -16,12 +16,14 @@ services:
       retries: 5
 
   litellm:
-    image: ghcr.io/berriai/litellm:main-latest
+    # Pinned digest captured 2026-04-26 — replaces floating ":main-latest" tag.
+    # Update by running: docker pull ghcr.io/berriai/litellm:main-latest && docker inspect ... --format '{{index .RepoDigests 0}}'
+    image: ghcr.io/berriai/litellm@sha256:7c311546c25e7bb6e8cafede9fcd3d0d622ac636b5c9418befaa32e85dfb0186
     depends_on:
       litellm-db:
         condition: service_healthy
     ports:
-      - "4000:4000"
+      - "127.0.0.1:4000:4000"
     volumes:
       - ./litellm-config.yml:/app/config.yaml
     env_file:

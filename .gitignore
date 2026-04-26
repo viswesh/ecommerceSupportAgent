@@ -5,3 +5,10 @@ __pycache__/
 db/shopharness.db
 .python-version
 uv.lock
+
+# Per-user IDE / agent state — never commit
+.claude/
+.cursor/
+.vscode/
+.idea/
+.DS_Store
