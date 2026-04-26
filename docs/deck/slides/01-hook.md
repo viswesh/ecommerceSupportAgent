@@ -1,9 +1,19 @@
 <!-- .slide: data-background-color="var(--bg)" -->
+<div class="hero-grid">
+<div class="hero-copy">
+
 <span class="label">— Workshop · 90 min</span>
 
 # AI agents <em>break</em> in production.
 
-Today: what breaks, why, and how to fix it.
+<p class="muted">Today: what breaks, why, and how to fix it.</p>
+
+</div>
+<div class="hero-photo">
+<img src="./assets/images/viswesh.jpg" alt="Viswesh Subramanian, workshop host">
+<p class="byline">Viswesh Subramanian<br><span class="muted">Workshop host</span></p>
+</div>
+</div>
 
 Note: Hook slide. Mention dollar amounts later.
 

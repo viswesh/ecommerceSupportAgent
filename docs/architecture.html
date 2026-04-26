@@ -9,6 +9,31 @@
 <link rel="stylesheet" href="./assets/css/components.css">
 <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
 <script src="./assets/js/mermaid-init.js" defer></script>
+<style>
+  /* Scroll-triggered reveal for data-flow steps. Subtle fade + lift. */
+  .flow-step {
+    opacity: 0;
+    transform: translateY(16px);
+    transition: opacity 0.55s ease, transform 0.55s ease;
+  }
+  .flow-step.in-view {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  /* When a step is in view, accent its number color for a moment */
+  .flow-step.in-view .flow-number {
+    animation: flow-pulse 1.2s ease-out;
+  }
+  @keyframes flow-pulse {
+    0%   { color: var(--accent); transform: scale(1); }
+    40%  { color: var(--accent); transform: scale(1.08); }
+    100% { color: var(--accent); transform: scale(1); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .flow-step { opacity: 1; transform: none; transition: none; }
+    .flow-step.in-view .flow-number { animation: none; }
+  }
+</style>
 </head>
 <body>
 <div class="grain"></div>
@@ -23,50 +48,79 @@
 
 <section class="section">
   <div class="container-wide">
-    <div class="diagram-wrap" role="img" aria-label="Full agent harness architecture flowchart with six subgraphs: client (customer ticket), safety layer (NeMo input and output guardrails), agent loop (Claude Agent SDK), context (markdown policies, pgvector RAG, Mem0 memory), tool plane (MCP servers, E2B sandbox, SQLite customer database), and infra plane (LiteLLM proxy, Langfuse observability). Solid arrows trace the request path; dashed arrows show cost gating and trace spans.">
+    <div class="diagram-wrap" role="img" aria-label="Workshop harness architecture organized by component. Eight numbered subgraphs each map one harness component to the specific tool the workshop uses, with the workshop step number that introduces it. Component 1 context engineering uses markdown policies and pgvector RAG. Component 2 tool access uses a custom MCP server with seven tools over SQLite. Component 3 orchestration uses Claude Agent SDK. Component 4 guardrails uses NeMo Guardrails. Component 5 memory uses Mem0 plus pgvector. Component 6 cost controls uses LiteLLM proxy. Component 7 observability uses Langfuse. Component 8 sandbox uses E2B. Solid arrows show request flow; dashed arrows show cross-cutting concerns.">
       <div class="mermaid">
-flowchart TB
-  subgraph Client
-    user[Customer ticket]
+flowchart LR
+  USR(["User ticket"])
+  REPLY(["Customer reply"])
+
+  subgraph CTX["① Context engineering"]
+    POL["policies/*.md&nbsp;ⓘ<br/>refund · escalation rules<br/><i>step 01</i>"]
+    KB["knowledge-base/*.md&nbsp;ⓘ<br/>10 articles<br/><i>step 01</i>"]
+    RAG[("pgvector :5434&nbsp;ⓘ<br/>RAG retrieval<br/><i>step 05</i>")]
   end
 
-  subgraph "Safety Layer"
-    g1[Input guardrails<br/>NeMo Guardrails]
-    g2[Output guardrails<br/>NeMo Guardrails + regex]
+  subgraph TOOLS["② Tool access"]
+    MCP["MCP server&nbsp;ⓘ<br/>steps/02/server.py · 7 tools<br/><i>step 02</i>"]
+    SQLITE[("SQLite&nbsp;ⓘ<br/>db/shopharness.db")]
   end
 
-  subgraph "Agent Loop"
-    agent[Claude Agent SDK<br/>think · act · observe]
+  subgraph ORCH["③ Orchestration"]
+    SDK["Claude Agent SDK&nbsp;ⓘ<br/>think · act · observe<br/><i>step 03</i>"]
   end
 
-  subgraph "Context"
-    pol[Policies<br/>markdown files]
-    rag[(pgvector<br/>knowledge RAG)]
-    mem[(Mem0<br/>conversation memory)]
+  subgraph GUARD["④ Guardrails"]
+    NEMO["NeMo Guardrails&nbsp;ⓘ<br/>Colang input + output rails<br/><i>step 04</i>"]
   end
 
-  subgraph "Tool Plane"
-    mcp[MCP servers]
-    sandbox[E2B sandbox<br/>per ticket]
-    db[(SQLite<br/>customer DB)]
+  subgraph MEM["⑤ Memory"]
+    MEM0["Mem0&nbsp;ⓘ<br/>conversation persistence<br/><i>step 05</i>"]
   end
 
-  subgraph "Infra Plane"
-    proxy[LiteLLM<br/>cost + routing]
-    obs[Langfuse<br/>traces + evals]
+  subgraph COST["⑥ Cost controls"]
+    LITELLM["LiteLLM proxy :4000&nbsp;ⓘ<br/>virtual keys · budgets · fallback<br/><i>step 06</i>"]
   end
 
-  user --> g1 --> agent
-  agent --> pol
-  agent --> rag
-  agent --> mem
-  agent --> mcp
-  mcp --> sandbox --> db
-  agent --> g2 --> reply[Customer reply]
-  agent -.->|cost gate| proxy
-  agent -.->|spans| obs
+  subgraph OBS["⑦ Observability + evals"]
+    LF["Langfuse :3000&nbsp;ⓘ<br/>session traces · LLM-as-judge<br/><i>step 07</i>"]
+  end
+
+  subgraph SAND["⑧ Sandbox"]
+    E2B["E2B&nbsp;ⓘ<br/>per-ticket VM<br/><i>step 08</i>"]
+  end
+
+  USR --> NEMO
+  NEMO --> SDK
+  SDK --> CTX
+  SDK --> MEM
+  SDK --> MCP
+  MCP --> SQLITE
+  MCP --> E2B
+  SDK --> NEMO
+  NEMO --> REPLY
+  SDK -.routes.-> LITELLM
+  SDK -.spans.-> LF
+
+  click POL "javascript:void(0)" "Markdown policies loaded into the system prompt at step 01. Refund thresholds, escalation rules, brand voice."
+  click KB "javascript:void(0)" "10 knowledge-base articles (warranty, shipping, troubleshooting). Loaded full at step 01; RAG-retrieved from step 05."
+  click RAG "javascript:void(0)" "PostgreSQL with pgvector. Embeddings of knowledge-base articles. Retrieval scoped to the current ticket — drops context size from ~4k to ~400-800 tokens."
+  click MCP "javascript:void(0)" "Custom MCP server (steps/02-tool-access/server.py). 7 tools: lookup_order, lookup_customer, lookup_customer_by_email, search_orders_by_customer, lookup_subscription, issue_refund, cancel_subscription."
+  click SQLITE "javascript:void(0)" "SQLite — embedded DB at db/shopharness.db. 6 business tables (orders, customers, products, subscriptions, refunds, support_tickets). No daemon, no port."
+  click SDK "javascript:void(0)" "Claude Agent SDK runs the think-act-observe loop. max_turns caps runaway loops. Tool-result reflection improves multi-step coherence."
+  click NEMO "javascript:void(0)" "NeMo Guardrails (Apache 2.0). Colang rules enforce deterministic input + output guardrails. Social-engineering blocked even when the model fails probabilistic safety."
+  click MEM0 "javascript:void(0)" "Mem0 (MIT) on pgvector. Stores conversation memory across sessions. Customer doesn't re-explain. Graph backend disabled in this build (proxy compat)."
+  click LITELLM "javascript:void(0)" "LiteLLM proxy on :4000. Virtual keys per team, per-day budgets, tiered routing (Haiku for classification, Sonnet for response). Admin UI at :4000/ui."
+  click LF "javascript:void(0)" "Langfuse self-hosted on :3000. Session-level traces with nested spans. LLM-as-judge evaluators scored against policy criteria. Login: admin@shopharness.dev."
+  click E2B "javascript:void(0)" "E2B per-ticket cloud VM. Tool execution isolated from host. Step 08 — not yet built. Free $100 credit on signup."
+  click USR "javascript:void(0)" "Inbound customer ticket — text only in this workshop. tickets/ticket-NN-*.md."
+  click REPLY "javascript:void(0)" "Outbound reply after passing through output guardrails."
+
+  classDef component fill:#fafaf8,stroke:#c45d2c,stroke-width:1.5px
+  classDef tool fill:#ffffff,stroke:#e0ddd5,stroke-width:1px
+  class USR,REPLY component
+  class POL,KB,RAG,MCP,SQLITE,SDK,NEMO,MEM0,LITELLM,LF,E2B tool
       </div>
-      <p class="diagram-caption">Solid arrows = request path. Dashed = cross-cutting (cost, observability).</p>
+      <p class="diagram-caption">Eight numbered components, each labeled with the workshop tool that implements it and the step that introduces it. Solid arrows = request path. Dashed = cross-cutting (cost routing, observability spans). Hover the ⓘ marker on any node for setup detail.</p>
     </div>
   </div>
 </section>
@@ -135,11 +189,357 @@ flowchart TB
   </div>
 </section>
 
+<section class="section">
+  <div class="container-wide">
+    <span class="section-number">— Workshop deployment</span>
+    <h2>What runs on your laptop</h2>
+    <p>Each workshop step is additive. Step 00–04 is in-process Python only. Step 05 introduces containers (pgvector for RAG + Mem0). Step 06 adds a model-routing proxy. Step 07 adds observability infra. Step 08 reaches into E2B's cloud for per-ticket sandboxes. Total local footprint at the end: ~10 containers, ~16 GB RAM recommended.</p>
+
+    <div class="diagram-wrap" role="img" aria-label="Workshop request-flow diagram, parallel to the AWS and Azure references. Six numbered edges trace a ticket: input through NeMo guardrails, agent runs in Claude Agent SDK, context assembly from markdown plus pgvector RAG plus Mem0, tool calls through MCP to SQLite or E2B, output through NeMo guardrails, reply to user. LiteLLM proxy and Langfuse observability are cross-cutting concerns shown as dashed edges.">
+      <div class="mermaid">
+flowchart LR
+  USR(["User ticket"])
+  NEMOIN["NeMo Guardrails&nbsp;ⓘ<br/>input rails · step 04"]
+  SDK["Claude Agent SDK&nbsp;ⓘ<br/>think · act · observe · step 03"]
+  CTX["Context&nbsp;ⓘ<br/>markdown + pgvector RAG + Mem0"]
+  TOOLS["Tools + Code&nbsp;ⓘ<br/>MCP server · SQLite · E2B"]
+  NEMOOUT["NeMo Guardrails&nbsp;ⓘ<br/>output rails · step 04"]
+  REPLY(["Customer reply"])
+  LITELLM["LiteLLM :4000&nbsp;ⓘ<br/>routing + budgets · step 06"]
+  LF["Langfuse :3000&nbsp;ⓘ<br/>traces + evals · step 07"]
+
+  USR -->|① input| NEMOIN
+  NEMOIN -->|② run| SDK
+  SDK -->|③ assemble| CTX
+  CTX --> SDK
+  SDK -->|④ act| TOOLS
+  TOOLS --> SDK
+  SDK -->|⑤ output| NEMOOUT
+  NEMOOUT -->|⑥ reply| REPLY
+  SDK -.model calls.-> LITELLM
+  SDK -.spans.-> LF
+
+  click USR "javascript:void(0)" "Customer support ticket — text only in this workshop. tickets/ticket-NN-*.md (6 scenarios: order status, refund, escalation, multi-issue, social engineering, RAG)"
+  click NEMOIN "javascript:void(0)" "NeMo Guardrails Colang input rails — deterministic block on social engineering, PII leak attempts, off-topic requests. Runs before the model sees the ticket."
+  click SDK "javascript:void(0)" "Claude Agent SDK — think-act-observe loop. max_turns caps runaway loops. Tool-result reflection improves multi-step coherence on multi-issue tickets."
+  click CTX "javascript:void(0)" "Context assembly: markdown policies + 10 knowledge-base articles (step 01); pgvector RAG retrieval scoped to current ticket (step 05); Mem0 conversation memory across sessions (step 05). Drops context size from ~4k to ~400-800 tokens vs always-loading-everything."
+  click TOOLS "javascript:void(0)" "Custom MCP server with 7 tools (step 02): lookup_order, lookup_customer, lookup_customer_by_email, search_orders_by_customer, lookup_subscription, issue_refund, cancel_subscription. SQLite at db/shopharness.db. Step 08 adds E2B per-ticket sandbox for tool isolation."
+  click NEMOOUT "javascript:void(0)" "NeMo Guardrails output rails — Colang + regex. Rejects PII leaks, competitor mentions, off-policy responses. Final gate before customer sees the reply."
+  click REPLY "javascript:void(0)" "Outbound reply after passing through output guardrails. In production this would ship to email/Zendesk/etc."
+  click LITELLM "javascript:void(0)" "LiteLLM proxy on :4000 (step 06). Routes every model call. Virtual keys per team, per-day budgets, tiered routing (Haiku for classification, Sonnet for response), fallback chains. Admin UI at :4000/ui."
+  click LF "javascript:void(0)" "Langfuse self-hosted on :3000 (step 07). Captures session-level traces with nested spans (RAG · memory · each turn · each tool). LLM-as-judge evaluators score against policy criteria. Login: admin@shopharness.dev / shopharness."
+
+  classDef step fill:#fafaf8,stroke:#c45d2c,stroke-width:1.5px
+  classDef cross fill:#f5f5f0,stroke:#6b6b6b,stroke-dasharray:4 3
+  class USR,NEMOIN,SDK,CTX,TOOLS,NEMOOUT,REPLY step
+  class LITELLM,LF cross
+      </div>
+      <p class="diagram-caption">Numbered edges = the 6-step flow through the workshop stack. Dashed = cross-cuts (every model call routes through LiteLLM; every span streams to Langfuse). Mirror of the AWS and Azure reference flows below — same shape, the workshop's open-source tools instead of managed cloud services. Hover the ⓘ marker on any node for setup detail.</p>
+    </div>
+
+    <h3 style="margin-top: 2rem">Container reference</h3>
+    <table class="comparison">
+      <thead>
+        <tr><th>Container</th><th>Port</th><th>Step</th><th>Purpose</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>pgvector</td><td>5434</td><td>05</td><td>PostgreSQL + pgvector for RAG embeddings + Mem0 conversation memory</td></tr>
+        <tr><td>Neo4j</td><td>7474 / 7687</td><td>05</td><td>Graph store for Mem0 — currently idle (proxy <code>tool_choice</code> mismatch)</td></tr>
+        <tr><td>LiteLLM</td><td>4000</td><td>06</td><td>Model-routing proxy with virtual keys, budgets, fallbacks. Admin UI at <code>/ui</code></td></tr>
+        <tr><td>LiteLLM PG</td><td>5435</td><td>06</td><td>PostgreSQL backing LiteLLM (keys, budgets, usage)</td></tr>
+        <tr><td>Langfuse web</td><td>3000</td><td>07</td><td>Self-hosted observability UI — session traces, datasets, LLM-as-judge evaluators</td></tr>
+        <tr><td>Langfuse PG</td><td>5436</td><td>07</td><td>PostgreSQL backing Langfuse (projects, users, prompts, scores)</td></tr>
+        <tr><td>ClickHouse</td><td>internal</td><td>07</td><td>High-cardinality columnar store for traces / spans</td></tr>
+        <tr><td>Redis</td><td>internal</td><td>07</td><td>Langfuse queue + cache</td></tr>
+        <tr><td>MinIO</td><td>9090</td><td>07</td><td>S3-compatible blob storage for trace payloads</td></tr>
+        <tr><td>Langfuse worker</td><td>internal</td><td>07</td><td>Async eval-job runner</td></tr>
+        <tr><td>E2B sandbox</td><td>cloud</td><td>08</td><td>Per-ticket VM for tool execution (not yet built)</td></tr>
+      </tbody>
+    </table>
+
+    <div class="callout callout-blue" style="margin-top: 1.5rem">
+      <span class="callout-label">Footprint</span>
+      <p><strong>~10 containers running simultaneously by step 07.</strong> Recommend 16 GB RAM. If memory pressure shows up, stop Neo4j (idle): <code>docker compose -f steps/05-memory/docker-compose.yml stop neo4j</code>.</p>
+      <p><strong>Step-by-step bring-up.</strong> You don't need everything at once. Each step's <code>docker-compose.yml</code> brings up only that step's containers; prior steps run from previously-started containers. Reset a step with <code>make reset S=05</code>.</p>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container-wide">
+    <span class="section-number">— AWS reference</span>
+    <h2>If you built this on AWS</h2>
+    <p>Same eight components, mapped to canonical AWS services. Synthesized from production deployments (Robinhood, Epsilon, Rede Mater Dei) and AWS official guidance (Bedrock AgentCore, Strands SDK, Well-Architected GenAI Lens).</p>
+    <div class="diagram-wrap" role="img" aria-label="AWS reference architecture with numbered flow. Step 1 ingress through CloudFront WAF and API Gateway with auth and per-key throttling. Step 2 GenAI Gateway pattern with Lambda Authorizer and DynamoDB token budget plus Bedrock Guardrails input check. Step 3 agent runs in AgentCore Runtime with Strands SDK. Step 4 context loaded from Knowledge Bases plus Gateway plus Memory. Step 5 tool calls through Gateway with Cedar policy plus code execution in Code Interpreter. Step 6 output guardrails plus reply. Identity propagation and observability are cross-cutting concerns shown as dashed edges.">
+      <div class="mermaid">
+flowchart LR
+  USR(["User / system"])
+  EDGE["CloudFront + WAF&nbsp;ⓘ"]
+  APIGW["API Gateway&nbsp;ⓘ"]
+  COST["GenAI Gateway&nbsp;ⓘ<br/>Lambda Authz + DynamoDB"]
+  BG["Bedrock Guardrails&nbsp;ⓘ"]
+  RT["AgentCore Runtime&nbsp;ⓘ<br/>Strands SDK"]
+  CTX["Context&nbsp;ⓘ<br/>KB · Gateway · Memory"]
+  TOOLS["Tools + Code&nbsp;ⓘ<br/>Gateway · Policy · Code Interpreter"]
+  EXT[("Enterprise APIs")]
+  ACOBS["Observability + Evaluations&nbsp;ⓘ"]
+  ACID["AgentCore Identity&nbsp;ⓘ"]
+
+  USR -->|① ingress| EDGE
+  EDGE --> APIGW
+  APIGW -->|② cost gate| COST
+  COST --> BG
+  BG -->|③ run| RT
+  RT -->|④ assemble| CTX
+  CTX --> RT
+  RT -->|⑤ act| TOOLS
+  TOOLS --> EXT
+  TOOLS --> RT
+  RT -->|⑥ output| BG
+  BG -->|⑥ reply| USR
+  RT -.spans.-> ACOBS
+  ACID -.OAuth.-> RT
+  ACID -.OAuth.-> TOOLS
+
+  click USR "javascript:void(0)" "End user or upstream system initiating the request"
+  click EDGE "javascript:void(0)" "CloudFront global CDN + AWS WAF managed rules at the edge — DDoS, rate-based filtering, geo controls"
+  click APIGW "javascript:void(0)" "Amazon API Gateway — REST/HTTP gateway: auth (Cognito/IAM/Lambda), per-key usage plans, request-count throttling"
+  click COST "javascript:void(0)" "GenAI Gateway pattern — Lambda Authorizer reads DynamoDB token budget; rejects over-budget pre-inference (AWS lacks a native APIM-equivalent token policy)"
+  click BG "javascript:void(0)" "Amazon Bedrock Guardrails — content filters, denied topics, prompt-attack detection, PII redaction; applied to both prompt and response"
+  click RT "javascript:void(0)" "AgentCore Runtime — serverless Firecracker microVM execution substrate; Strands/LangGraph/CrewAI compatible; A2A multi-agent protocol"
+  click CTX "javascript:void(0)" "Bedrock Knowledge Bases (RAG over S3 Vectors) + AgentCore Gateway (semantic tool discovery, OpenAPI→MCP) + AgentCore Memory (short + long term)"
+  click TOOLS "javascript:void(0)" "AgentCore Gateway converts OpenAPI to MCP; AgentCore Policy enforces Cedar behavioral rules; Code Interpreter runs in Firecracker microVM (use VPC mode)"
+  click EXT "javascript:void(0)" "Enterprise APIs — CRM, ERP, data lakes the agent reads or writes through MCP-converted endpoints"
+  click ACOBS "javascript:void(0)" "AgentCore Observability — OTEL traces in CloudWatch Transaction Search. AgentCore Evaluations — 13 built-in evaluators sampling live traffic"
+  click ACID "javascript:void(0)" "AgentCore Identity — OAuth 2.0 user tokens + M2M tokens propagated end-to-end so the audit trail is coherent"
+
+  classDef step fill:#fafaf8,stroke:#c45d2c,stroke-width:1.5px
+  classDef cross fill:#f5f5f0,stroke:#6b6b6b,stroke-dasharray:4 3
+  class USR,EDGE,APIGW,COST,BG,RT,CTX,TOOLS,EXT step
+  class ACOBS,ACID cross
+      </div>
+      <p class="diagram-caption">Numbered edges = the 6-step flow. AWS has no APIM-equivalent — the GenAI Gateway is composed from API Gateway + Lambda Authorizer + DynamoDB. Hover the ⓘ marker on any node for a 1-line service description.</p>
+    </div>
+
+    <h3 style="margin-top: 2rem">Component mapping</h3>
+    <table class="comparison">
+      <thead>
+        <tr><th>Harness piece</th><th>AWS service</th><th>Why this</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Context engineering</td><td>Bedrock Knowledge Bases + AgentCore Gateway</td><td>KB handles full RAG (ingest → embed → retrieve). Gateway's semantic tool discovery prevents context bloat across hundreds of APIs.</td></tr>
+        <tr><td>Tool access</td><td>AgentCore Gateway (OpenAPI → MCP) + Lambda action groups</td><td>Gateway converts any OpenAPI-spec API to MCP without code. Lambda is the escape hatch for custom logic.</td></tr>
+        <tr><td>Orchestration</td><td>AgentCore Runtime + Strands Agents SDK</td><td>Runtime is the framework-agnostic substrate (Firecracker microVMs, A2A protocol). Strands is AWS's recommended SDK for new projects (14M+ downloads, GA 1.0).</td></tr>
+        <tr><td>Guardrails</td><td>Bedrock Guardrails + AgentCore Policy</td><td>Two enforcement planes: content safety (what the model says) + behavioral rules in Cedar (what the agent does with tools).</td></tr>
+        <tr><td>Memory</td><td>AgentCore Memory</td><td>Short-term session events (TTL up to 365d) + long-term async-extracted facts. KMS-encrypted. No DIY vector DB.</td></tr>
+        <tr><td>Cost controls</td><td>Step Functions + DynamoDB + CloudWatch + Budgets + prompt caching</td><td>No native budget knob. Step Functions gates each inference against DynamoDB token budgets. Claude prompt caching ≈ 90% savings on re-used context.</td></tr>
+        <tr><td>Observability + evals</td><td>AgentCore Observability + AgentCore Evaluations</td><td>OTEL traces in CloudWatch Transaction Search. 13 built-in evaluators (correctness, safety, goal success). Optional sinks: Datadog, Langfuse.</td></tr>
+        <tr><td>Sandbox / isolation</td><td>AgentCore Code Interpreter + VPC + PrivateLink</td><td>Firecracker microVM. Use VPC mode (not Sandbox mode — DNS exfil risk per Unit 42 research). Bedrock PrivateLink keeps inference off public internet.</td></tr>
+      </tbody>
+    </table>
+
+    <h3 style="margin-top: 2rem">How a request moves through AWS</h3>
+    <div class="flow-step">
+      <span class="flow-number">01</span>
+      <div class="flow-content">
+        <h4>Ingress: CloudFront + WAF + API Gateway</h4>
+        <p>Request hits the edge: CloudFront for global delivery and DDoS shielding, AWS WAF for rate-based and content-rule filtering. Then Amazon API Gateway handles auth (Cognito / IAM / Lambda authorizer), routing, and per-API-key usage plans for request-count throttling. This is the AWS analogue of Azure APIM — except request-count throttling, not token-aware throttling, lives here.</p>
+      </div>
+    </div>
+    <div class="flow-step">
+      <span class="flow-number">02</span>
+      <div class="flow-content">
+        <h4>Cost gate + input guardrails (the GenAI Gateway pattern)</h4>
+        <p>Because API Gateway has no native token-aware quota policy, AWS production architectures compose a "GenAI Gateway": a Lambda Authorizer (or Step Functions step) that reads per-tenant token budgets from DynamoDB, rejects over-budget requests with 429 + Retry-After <em>before</em> any inference cost, and tracks consumption async. Approved requests then pass through Bedrock Guardrails for content filters, denied-topics, prompt-attack detection, and PII redaction. CloudWatch Alarms + AWS Budgets fire on threshold breach. Bedrock prompt caching cuts re-used context cost ≈ 90%.</p>
+      </div>
+    </div>
+    <div class="flow-step">
+      <span class="flow-number">03</span>
+      <div class="flow-content">
+        <h4>Agent boots in AgentCore Runtime</h4>
+        <p>Firecracker microVM, session-isolated. Strands SDK starts the think-act-observe loop. AgentCore Identity propagates the user's OAuth token (or M2M token) to every downstream call so the audit trail stays coherent end-to-end.</p>
+      </div>
+    </div>
+    <div class="flow-step">
+      <span class="flow-number">04</span>
+      <div class="flow-content">
+        <h4>Context assembly: RAG + tool catalog + memory</h4>
+        <p>Bedrock Knowledge Bases retrieves relevant chunks via S3 Vectors. AgentCore Gateway's semantic tool discovery surfaces only the tools relevant to this task — not the full catalog — so the context window stays lean. AgentCore Memory loads session events plus extracted long-term facts (preferences, prior summaries).</p>
+      </div>
+    </div>
+    <div class="flow-step">
+      <span class="flow-number">05</span>
+      <div class="flow-content">
+        <h4>Tool calls + behavioral policy + code execution</h4>
+        <p>Every tool call routes through AgentCore Gateway (OpenAPI → MCP). AgentCore Policy evaluates the call against Cedar rules in real time — allow, deny, or escalate. Code blocks execute inside AgentCore Code Interpreter (Firecracker microVM, VPC mode for full network isolation).</p>
+      </div>
+    </div>
+    <div class="flow-step">
+      <span class="flow-number">06</span>
+      <div class="flow-content">
+        <h4>Output guardrails + observability</h4>
+        <p>The agent's response passes back through Bedrock Guardrails for output-side filtering. Every span (LLM call, tool call, policy decision) streams via OpenTelemetry to AgentCore Observability → CloudWatch Transaction Search. AgentCore Evaluations asynchronously samples live traffic and scores it on 13 built-in evaluators (correctness, helpfulness, goal success, safety, context relevance).</p>
+      </div>
+    </div>
+
+    <div class="callout callout-blue" style="margin-top: 2rem">
+      <span class="callout-label">Watch for</span>
+      <p><strong>No APIM-equivalent on AWS.</strong> Azure APIM bundles auth, request throttling, and the AI-aware <code>azure-openai-token-limit</code> policy in one service. AWS has no single equivalent — production teams compose API Gateway (request count) + Lambda Authorizer + DynamoDB (token count) + Bedrock Guardrails. This is the <a href="https://aws.amazon.com/blogs/machine-learning/build-a-multi-tenant-generative-ai-environment-for-your-enterprise-on-aws/" target="_blank" rel="noopener">"GenAI Gateway" pattern</a> AWS publishes for multi-tenant deployments.</p>
+      <p><strong>Sandbox mode ≠ network isolation.</strong> AgentCore Code Interpreter Sandbox Mode allows DNS resolution by design — confirmed exfil vector. Use VPC Mode for any regulated workload.</p>
+      <p><strong>No native offline eval registry.</strong> AgentCore Evaluations samples live traffic only. For dataset-driven offline evals, teams reach for Langfuse, Braintrust, or S3 + Athena.</p>
+    </div>
+
+    <p class="diagram-caption" style="text-align: left; margin-top: 1.5rem"><a href="https://aws.amazon.com/bedrock/agentcore/" target="_blank" rel="noopener noreferrer">AgentCore</a> · <a href="https://aws.amazon.com/blogs/opensource/introducing-strands-agents-1-0-production-ready-multi-agent-orchestration-made-simple/" target="_blank" rel="noopener noreferrer">Strands 1.0</a> · <a href="https://aws.amazon.com/blogs/architecture/announcing-the-updated-aws-well-architected-generative-ai-lens/" target="_blank" rel="noopener noreferrer">Well-Architected GenAI Lens</a> · <a href="https://aws.amazon.com/blogs/machine-learning/build-a-proactive-ai-cost-management-system-for-amazon-bedrock-part-1/" target="_blank" rel="noopener noreferrer">Proactive cost management</a></p>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container-wide">
+    <span class="section-number">— Azure reference</span>
+    <h2>If you built this on Azure</h2>
+    <p>Same eight components, mapped to canonical Azure services. Synthesized from Microsoft Foundry Agent Service production guidance, Azure Architecture Center reference architectures, and Microsoft product team blog posts (April 2026).</p>
+    <div class="diagram-wrap" role="img" aria-label="Azure reference architecture with numbered flow. Step 1 ingress through Front Door WAF then APIM AI Gateway with token-limit policy. Step 2 input intervention via Foundry Guardrails. Step 3 agent runs in Foundry Agent Service with Microsoft Agent Framework. Step 4 context from AI Search plus Toolbox plus Cosmos DB. Step 5 tool calls re-intercepted by guardrails plus code execution in ACA Dynamic Sessions. Step 6 output intervention plus reply. Foundry Observability and Cost Management are cross-cutting concerns shown as dashed edges.">
+      <div class="mermaid">
+flowchart LR
+  U(["User / app"])
+  FD["Front Door + WAF&nbsp;ⓘ"]
+  APIM["APIM AI Gateway&nbsp;ⓘ<br/>token-limit policy"]
+  ACS["Foundry Guardrails&nbsp;ⓘ<br/>Content Safety + Prompt Shields"]
+  FAS["Foundry Agent Service&nbsp;ⓘ<br/>+ Agent Framework"]
+  CTX["Context&nbsp;ⓘ<br/>AI Search · Toolbox · Cosmos DB"]
+  TOOLS["Tools + Code&nbsp;ⓘ<br/>Functions · ACA Dynamic Sessions"]
+  FOBS["Foundry Observability&nbsp;ⓘ<br/>+ App Insights"]
+  AZMON["Cost Management&nbsp;ⓘ<br/>Budgets + Action Groups"]
+
+  U -->|① ingress| FD
+  FD --> APIM
+  APIM -->|② input check| ACS
+  ACS -->|③ run| FAS
+  FAS -->|④ assemble| CTX
+  CTX --> FAS
+  FAS -->|⑤ act| TOOLS
+  TOOLS -->|guardrails 2 + 3| ACS
+  ACS -->|allow| TOOLS
+  TOOLS --> FAS
+  FAS -->|⑥ output| ACS
+  ACS -->|⑥ reply| U
+  FAS -.spans.-> FOBS
+  AZMON -.spend kill.-> APIM
+
+  click U "javascript:void(0)" "End user or upstream app initiating the request"
+  click FD "javascript:void(0)" "Azure Front Door — global edge, DDoS protection, WAF rules. Application Gateway used for regional alternative."
+  click APIM "javascript:void(0)" "Azure API Management — auth + the native azure-openai-token-limit policy for AI-aware per-consumer TPM/quota enforcement (the AWS gap)"
+  click ACS "javascript:void(0)" "Foundry Guardrails — Azure AI Content Safety + Prompt Shields applied at 4 intervention points: input, tool call, tool response, output"
+  click FAS "javascript:void(0)" "Microsoft Foundry Agent Service — managed agent runtime + Microsoft Agent Framework (Semantic Kernel + AutoGen)"
+  click CTX "javascript:void(0)" "Azure AI Search Agentic Retrieval (vector + hybrid + semantic) + Foundry Toolbox (versioned MCP) + Cosmos DB thread/entity stores + Foundry Managed Memory"
+  click TOOLS "javascript:void(0)" "Foundry Toolbox + Azure Functions custom MCP webhooks + ACA Dynamic Sessions Hyper-V-isolated code sandboxes (millisecond cold start, MCP-native)"
+  click FOBS "javascript:void(0)" "Foundry Observability — agent monitoring dashboard, OTEL traces, built-in evaluators (groundedness, relevance, tool-call accuracy), AI red-teaming agent (PyRIT)"
+  click AZMON "javascript:void(0)" "Azure Cost Management Budgets — Action Groups trigger Automation runbooks to disable a deployment when spend breaches threshold"
+
+  classDef step fill:#fafaf8,stroke:#2563eb,stroke-width:1.5px
+  classDef cross fill:#f5f5f0,stroke:#6b6b6b,stroke-dasharray:4 3
+  class U,FD,APIM,ACS,FAS,CTX,TOOLS step
+  class FOBS,AZMON cross
+      </div>
+      <p class="diagram-caption">Numbered edges = the 6-step flow. APIM bundles auth + AI-aware token quotas natively — no compose-from-primitives required. Foundry Guardrails appear at all 4 intervention points (input · tool call · tool response · output). Hover the ⓘ marker on any node for a 1-line service description.</p>
+    </div>
+
+    <h3 style="margin-top: 2rem">Component mapping</h3>
+    <table class="comparison">
+      <thead>
+        <tr><th>Harness piece</th><th>Azure service</th><th>Why this</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Context engineering</td><td>Azure AI Search (Agentic Retrieval) + Foundry IQ</td><td>Native vector + hybrid + semantic ranking. Agentic Retrieval (GA 2025) breaks compound questions into sub-queries — built for agent consumption.</td></tr>
+        <tr><td>Tool access</td><td>Foundry Toolbox + Azure Functions (MCP webhook)</td><td>Toolbox centralizes versioned tool definitions on a single MCP endpoint. Functions exposes custom tools via <code>/runtime/webhooks/mcp</code>. Managed identity + OBO auth native.</td></tr>
+        <tr><td>Orchestration</td><td>Foundry Agent Service + Microsoft Agent Framework</td><td>Foundry is the managed runtime (hosting, scaling, threads). Agent Framework (preview Oct 2025) merges Semantic Kernel + AutoGen — sequential, concurrent, group-chat, magentic patterns.</td></tr>
+        <tr><td>Guardrails</td><td>Foundry Guardrails (Content Safety + Prompt Shields)</td><td>Four explicit intervention points: input, tool call, tool response, output. Prompt Shields handles direct + indirect prompt injection. PII detection still preview.</td></tr>
+        <tr><td>Memory</td><td>Cosmos DB (BYO) + Foundry Managed Memory</td><td>Cosmos containers: <code>thread-message-store</code>, <code>system-thread-message-store</code>, <code>agent-entity-store</code>. Foundry's managed layer (preview) is user-scoped, zero-infra.</td></tr>
+        <tr><td>Cost controls</td><td>APIM <code>azure-openai-token-limit</code> + Cost Management Budgets + Automation runbooks</td><td>Two-tier: APIM hard rate limits per consumer (TPM/quota → 429); Cost Management triggers Action Groups → runbook to disable a deployment when spend breaches budget.</td></tr>
+        <tr><td>Observability + evals</td><td>Foundry Observability (GA) + Application Insights</td><td>OTEL traces, agent monitoring dashboard, built-in evaluators (groundedness, relevance, tool-call accuracy), continuous prod evaluation, AI red-teaming agent (PyRIT). CI/CD quality gates.</td></tr>
+        <tr><td>Sandbox / isolation</td><td>ACA Dynamic Sessions + VNet + Private Endpoints</td><td>Hyper-V per session (stronger than container-only), millisecond cold start, MCP endpoint native (<code>isMCPServerEnabled: true</code>). Confidential Computing (TEE) in preview.</td></tr>
+      </tbody>
+    </table>
+
+    <h3 style="margin-top: 2rem">How a request moves through Azure</h3>
+    <div class="flow-step">
+      <span class="flow-number">01</span>
+      <div class="flow-content">
+        <h4>Ingress through APIM AI Gateway (optionally fronted by Front Door + WAF)</h4>
+        <p>Production deployments commonly add Azure Front Door (global edge, DDoS) or Application Gateway (regional) with WAF in front of APIM for content-rule filtering. APIM is where the AI-aware concerns live: the <code>azure-openai-token-limit</code> policy enforces per-consumer TPM and token-count quotas natively (the unique AWS gap — see below), authentication via managed identity / OAuth2, OpenAPI-based routing. Over-budget consumers get 429 + Retry-After before any agent code runs.</p>
+      </div>
+    </div>
+    <div class="flow-step">
+      <span class="flow-number">02</span>
+      <div class="flow-content">
+        <h4>Foundry Guardrails — input intervention (point 1 of 4)</h4>
+        <p>Content Safety classifiers run on the user input. Prompt Shields catches direct jailbreak attempts and indirect prompt injection (XPIA) embedded in documents or tool responses. Harm categories (Hate, Sexual, Violence, Self-harm), task adherence, and protected-material checks fire first.</p>
+      </div>
+    </div>
+    <div class="flow-step">
+      <span class="flow-number">03</span>
+      <div class="flow-content">
+        <h4>Agent runs in Foundry Agent Service</h4>
+        <p>Managed runtime — hosting, scaling, identity, thread management. Microsoft Agent Framework (Semantic Kernel + AutoGen merged) drives the loop and supports sequential, concurrent, group-chat, handoff, and magentic patterns. Agent managed identity + OBO auth applied for downstream calls.</p>
+      </div>
+    </div>
+    <div class="flow-step">
+      <span class="flow-number">04</span>
+      <div class="flow-content">
+        <h4>Context assembly: AI Search + Toolbox + memory</h4>
+        <p>Foundry Toolbox surfaces versioned tools through a single MCP-compatible endpoint. Azure AI Search Agentic Retrieval breaks compound questions into sub-queries, runs vector + hybrid + semantic ranking, and merges results — built for agent consumption. Cosmos DB <code>thread-message-store</code> and <code>agent-entity-store</code> load session memory; Foundry Managed Memory adds user-scoped long-term context.</p>
+      </div>
+    </div>
+    <div class="flow-step">
+      <span class="flow-number">05</span>
+      <div class="flow-content">
+        <h4>Tool calls re-intercepted + code in ACA Dynamic Sessions</h4>
+        <p>Each tool call (intervention point 2) and tool response (intervention point 3) is screened by Foundry Guardrails — Azure's two extra interception points beyond AWS. Code execution lands in Azure Container Apps Dynamic Sessions: Hyper-V-isolated per-session sandbox, started in milliseconds from a pre-warmed pool, exposed as a remote MCP server.</p>
+      </div>
+    </div>
+    <div class="flow-step">
+      <span class="flow-number">06</span>
+      <div class="flow-content">
+        <h4>Output intervention + observability</h4>
+        <p>Final response passes through Foundry Guardrails one more time (intervention point 4). OpenTelemetry traces stream to Foundry Observability + Application Insights — agent monitoring dashboard, distributed traces, built-in evaluators (groundedness, relevance, tool-call accuracy, task completion), and continuous production evaluation. AI red-teaming agent (PyRIT) runs scheduled adversarial tests; Cost Management Budgets can trigger Action Groups → Automation runbooks to disable a deployment when spend breaches threshold.</p>
+      </div>
+    </div>
+
+    <div class="callout callout-blue" style="margin-top: 2rem">
+      <span class="callout-label">Watch for</span>
+      <p><strong>Hosted agents are North Central US only</strong> in preview as of April 2026. EMEA production deployments need prompt-agent type with private networking — plan around the residency gap.</p>
+      <p><strong>Guardrails differ materially from AWS.</strong> Azure intercepts at four points (input · tool call · tool response · output) — more agent-native than Bedrock's two-plane model. But Azure's PII detection is preview and bias detection is absent.</p>
+      <p><strong>Sandbox is purpose-built.</strong> ACA Dynamic Sessions is the closest thing to E2B in any major cloud — Hyper-V isolated, MCP-native, sub-second startup. AWS has no first-class equivalent.</p>
+    </div>
+
+    <p class="diagram-caption" style="text-align: left; margin-top: 1.5rem"><a href="https://learn.microsoft.com/en-us/azure/foundry/agents/overview" target="_blank" rel="noopener noreferrer">Foundry Agent Service</a> · <a href="https://learn.microsoft.com/en-us/azure/foundry/guardrails/guardrails-overview" target="_blank" rel="noopener noreferrer">Foundry Guardrails</a> · <a href="https://techcommunity.microsoft.com/blog/appsonazureblog/even-simpler-to-safely-execute-ai-generated-code-with-azure-container-apps-dynam/4499795" target="_blank" rel="noopener noreferrer">ACA Dynamic Sessions</a> · <a href="https://learn.microsoft.com/en-us/azure/foundry/concepts/observability" target="_blank" rel="noopener noreferrer">Foundry Observability</a></p>
+  </div>
+</section>
+
 <footer class="footer">
   <div class="container-wide">
     <p><a href="./index.html">← Workshop landing</a> · <a href="./learn.html">Ramp-up guide →</a> · <a href="./deck/">Slides →</a></p>
   </div>
 </footer>
 
+<script>
+  // Reveal each .flow-step as it scrolls into view. One-shot per element.
+  (function () {
+    const els = document.querySelectorAll('.flow-step');
+    if (!('IntersectionObserver' in window) || !els.length) {
+      els.forEach(el => el.classList.add('in-view'));
+      return;
+    }
+    const obs = new IntersectionObserver((entries) => {
+      entries.forEach(e => {
+        if (e.isIntersecting) {
+          e.target.classList.add('in-view');
+          obs.unobserve(e.target);
+        }
+      });
+    }, { threshold: 0.15, rootMargin: '0px 0px -8% 0px' });
+    els.forEach(el => obs.observe(el));
+  })();
+</script>
 </body>
 </html>

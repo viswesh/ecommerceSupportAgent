@@ -12,30 +12,340 @@
 
 <link rel="stylesheet" href="../assets/css/tokens.css">
 <style>
-  /* Reveal.js theme override using shared design tokens. */
-  :root { --r-background-color: var(--bg); --r-main-color: var(--text); --r-heading-color: var(--text); }
+  /* Editorial-engineering theme. Refined cream surface, ecosystem-tinted section bars,
+     big italic display moments, monospace marginalia, choreographed reveals. */
+
+  :root {
+    --r-background-color: var(--bg);
+    --r-main-color: var(--text);
+    --r-heading-color: var(--text);
+    --section-tint: var(--accent);
+    --section-name: 'WORKSHOP';
+  }
+
+  /* Section tints — applied at :root (fixed UI: running head, accent rail) AND
+     at the slide level (em, links, labels). JS mirrors active slide's
+     data-section onto :root via Reveal slidechanged event. */
+  :root[data-section="warning"],  .reveal section[data-section="warning"]  { --section-tint: var(--red);        --section-name: 'I. THE PROBLEM'; }
+  :root[data-section="neutral"],  .reveal section[data-section="neutral"]  { --section-tint: var(--text-muted); --section-name: 'II. HISTORY'; }
+  :root[data-section="harness"],  .reveal section[data-section="harness"]  { --section-tint: var(--accent);     --section-name: 'III. THE HARNESS'; }
+  :root[data-section="without"],  .reveal section[data-section="without"]  { --section-tint: var(--red);        --section-name: 'IV. WHAT BREAKS'; }
+  :root[data-section="with"],     .reveal section[data-section="with"]     { --section-tint: var(--green);      --section-name: 'IV. WHAT FIXES'; }
+  :root[data-section="aws"],      .reveal section[data-section="aws"]      { --section-tint: #c45d2c;           --section-name: 'V. CASE / AWS'; }
+  :root[data-section="gcp"],      .reveal section[data-section="gcp"]      { --section-tint: var(--blue);       --section-name: 'V. CASE / GCP'; }
+  :root[data-section="oss"],      .reveal section[data-section="oss"]      { --section-tint: var(--purple);     --section-name: 'V. CASE / OSS'; }
+  :root[data-section="workshop"], .reveal section[data-section="workshop"] { --section-tint: var(--accent);     --section-name: 'VI. THE WORKSHOP'; }
+  :root[data-section="closing"],  .reveal section[data-section="closing"]  { --section-tint: var(--cyan);       --section-name: 'VII. Q&A'; }
+
+  /* Subtle grain overlay on every slide */
+  .reveal .slides::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.018'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 9999;
+    mix-blend-mode: multiply;
+  }
+
+  /* Running head — top-left chapter mark + top-right page count */
+  .reveal::before {
+    content: var(--section-name);
+    position: fixed;
+    top: 1.25rem;
+    left: 1.5rem;
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    letter-spacing: 0.18em;
+    color: var(--section-tint);
+    opacity: 0.7;
+    z-index: 100;
+  }
+
+  /* Vertical accent rail — section-tinted spine on the left edge */
+  .reveal::after {
+    content: '';
+    position: fixed;
+    top: 0; left: 0; bottom: 0;
+    width: 4px;
+    background: var(--section-tint);
+    opacity: 0.4;
+    z-index: 100;
+  }
+
+  /* Reveal slide layout — top-aligned editorial column */
   .reveal { font-family: var(--font-body); color: var(--text); }
-  .reveal h1, .reveal h2, .reveal h3 { font-family: var(--font-display); font-weight: 400; text-transform: none; letter-spacing: -0.01em; }
-  .reveal h1 em, .reveal h2 em { font-style: italic; color: var(--accent); }
+  .reveal .slides section { text-align: left; }
+
+  /* Typography scale — em-relative so Reveal's auto-fit transform handles
+     viewport scaling. Defaults proportional to white-theme baseline. */
+  .reveal h1, .reveal h2, .reveal h3, .reveal h4 {
+    font-family: var(--font-display);
+    font-weight: 400;
+    text-transform: none;
+    letter-spacing: -0.012em;
+    line-height: 1.05;
+    color: var(--text);
+  }
+  .reveal h1 { font-size: 2.4em; margin-bottom: 0.35em; }
+  .reveal h2 { font-size: 1.7em; margin-bottom: 0.35em; }
+  .reveal h3 { font-size: 1.25em; margin-bottom: 0.3em; }
+  .reveal h4 { font-size: 1em; margin-bottom: 0.25em; }
+  .reveal h1 em, .reveal h2 em, .reveal h3 em {
+    font-style: italic;
+    color: var(--section-tint);
+  }
+
+  /* Body — em-relative, tuned for slide reading distance */
+  .reveal p { margin: 0.4em 0 0.55em; line-height: 1.45; font-size: 0.7em; }
+  .reveal ul, .reveal ol { margin: 0.5em 0 0.5em 1.2em; font-size: 0.7em; }
+  .reveal li { margin: 0.25em 0; line-height: 1.4; }
+  .reveal li p { font-size: 1em; margin: 0; }
+
+  /* Code + mono */
   .reveal pre, .reveal code { font-family: var(--font-mono); }
-  .reveal section { text-align: left; }
-  .reveal .accent { color: var(--accent); }
+  .reveal pre {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 0.6em 0.8em;
+    font-size: 0.55em;
+    line-height: 1.5;
+  }
+  .reveal :not(pre) > code { font-size: 0.95em; padding: 0.1em 0.35em; background: var(--surface-raised); border-radius: 3px; }
+
+  /* Marginalia / labels */
+  .reveal .label {
+    font-family: var(--font-mono);
+    font-size: 0.42em;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--section-tint);
+    display: inline-block;
+    margin-bottom: 1.1em;
+    padding-bottom: 0.3em;
+    border-bottom: 1px solid var(--section-tint);
+  }
+  .reveal .accent { color: var(--section-tint); }
   .reveal .muted  { color: var(--text-muted); }
-  .reveal .label  { font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.15em; text-transform: uppercase; color: var(--text-muted); }
-  .reveal table { font-size: 0.7em; }
+
+  /* Tables — restrained, scannable */
+  .reveal table {
+    font-size: 0.5em;
+    border-collapse: collapse;
+    margin: 0.6em 0;
+    width: 100%;
+  }
+  .reveal table th {
+    text-align: left;
+    font-family: var(--font-mono);
+    font-size: 0.85em;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    padding: 0.4em 0.7em;
+    border-bottom: 2px solid var(--border);
+  }
+  .reveal table td {
+    padding: 0.45em 0.7em;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+    line-height: 1.4;
+  }
+
+  /* Mermaid surface — auto-fit slide width */
+  .reveal .mermaid {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 0.6em 0.8em;
+    margin: 0.4em 0;
+    font-family: var(--font-mono);
+    max-width: 100%;
+    overflow: auto;
+  }
+  .reveal .mermaid svg { max-width: 100% !important; height: auto !important; max-height: 480px; }
+
+  /* Links — section-tinted */
+  .reveal a { color: var(--section-tint); text-decoration: none; border-bottom: 1px solid currentColor; padding-bottom: 1px; transition: opacity 0.15s ease; }
+  .reveal a:hover { opacity: 0.7; }
+
+  /* Refined fragment reveal — slide up + fade, slightly staggered */
+  .reveal .fragment {
+    opacity: 0;
+    transform: translateY(0.5em);
+    transition: opacity 0.45s ease, transform 0.45s ease;
+  }
+  .reveal .fragment.visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  /* Slide number — discreet bottom-right tag */
+  .reveal .slide-number {
+    background: transparent;
+    color: var(--text-muted);
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    letter-spacing: 0.15em;
+    right: 1.5rem;
+    bottom: 1rem;
+    opacity: 0.6;
+  }
+  .reveal .slide-number a { color: inherit; border: none; }
+
+  /* Strong tag — never bold-blob, use accent color instead */
+  .reveal strong { font-weight: 600; color: var(--text); }
+
+  /* Section-specific big-numeral background — subtle echo of chapter number */
+  .reveal section[data-section="harness"]::before,
+  .reveal section[data-section="warning"]::before,
+  .reveal section[data-section="aws"]::before,
+  .reveal section[data-section="gcp"]::before,
+  .reveal section[data-section="oss"]::before {
+    /* Reserved for future big-numeral backdrops on case slides */
+  }
+
+  /* Slide-1-per-file: implicit hero treatment via :first-child of each markdown block */
+  .reveal .slides > section > section:first-child h1,
+  .reveal .slides > section:not([data-markdown]) h1 {
+    font-size: 2.8em;
+  }
+
+  /* Hero grid — opener slide with author portrait. Magazine-essay layout. */
+  .reveal .hero-grid {
+    display: grid;
+    grid-template-columns: 0.6fr 0.4fr;
+    gap: 2em;
+    align-items: stretch;
+    height: 100%;
+    min-height: 540px;
+  }
+  .reveal .hero-grid .hero-copy {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+  .reveal .hero-grid .hero-copy h1 {
+    font-size: 3.1em;
+    line-height: 1.0;
+    margin-bottom: 0.35em;
+  }
+  .reveal .hero-grid .hero-copy .label {
+    font-size: 0.5em;
+    margin-bottom: 1.4em;
+  }
+  .reveal .hero-grid .hero-copy p.muted {
+    font-family: var(--font-display);
+    font-style: italic;
+    font-size: 1em;
+    color: var(--text-muted);
+    max-width: 22ch;
+    line-height: 1.35;
+    margin-top: 0.4em;
+  }
+  .reveal .hero-grid .hero-photo {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    position: relative;
+  }
+  .reveal .hero-grid .hero-photo img {
+    width: 100%;
+    height: 580px;
+    object-fit: cover;
+    object-position: 50% 22%;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+    filter: contrast(1.04) saturate(0.88);
+    box-shadow: 0 6px 28px -10px rgba(0,0,0,0.3);
+  }
+  .reveal .hero-grid .hero-photo::before {
+    content: '';
+    position: absolute;
+    top: 8px;
+    right: -8px;
+    bottom: 36px;
+    left: 8px;
+    border: 1px solid var(--section-tint);
+    border-radius: 4px;
+    opacity: 0.55;
+    z-index: -1;
+  }
+  .reveal .hero-grid .byline {
+    margin-top: 0.7em;
+    font-family: var(--font-mono);
+    font-size: 0.45em;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--text);
+    line-height: 1.4;
+  }
+  .reveal .hero-grid .byline .muted {
+    color: var(--text-muted);
+    font-family: var(--font-mono);
+    font-style: normal;
+    letter-spacing: 0.18em;
+  }
+
+  /* Editorial split — portrait portrait + copy column */
+  .reveal .split {
+    display: grid;
+    grid-template-columns: 0.42fr 0.58fr;
+    gap: 1.6em;
+    align-items: center;
+    margin-top: 0.4em;
+  }
+  .reveal .split-img {
+    position: relative;
+    padding: 0.5em 0.5em 0 0;
+  }
+  .reveal .split-img img {
+    display: block;
+    width: 100%;
+    height: auto;
+    max-height: 580px;
+    object-fit: cover;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+    filter: saturate(0.92) contrast(1.02);
+    box-shadow: 0 4px 24px -8px rgba(0,0,0,0.25);
+  }
+  .reveal .split-img::before {
+    content: '';
+    position: absolute;
+    top: 0; right: 0;
+    bottom: 0.5em; left: 0.5em;
+    border: 1px solid var(--section-tint);
+    border-radius: 4px;
+    z-index: -1;
+    opacity: 0.55;
+  }
+  .reveal .split-text { font-size: 0.7em; line-height: 1.45; }
+  .reveal .split-text .label { font-size: 0.6em; }
+  .reveal .split-text h1,
+  .reveal .split-text h2 { font-size: 2em; line-height: 1.05; margin-bottom: 0.3em; }
+  .reveal .split-text p { font-size: 1em; margin: 0.3em 0 0.5em; }
+
+  /* Print: drop running head decorations */
+  @media print {
+    .reveal::before, .reveal::after, .reveal .slides::after { display: none; }
+  }
 </style>
 </head>
 <body>
 <div class="reveal">
   <div class="slides">
-    <!-- Slides loaded from external markdown files. Order matches the spec. -->
-    <section data-markdown="slides/01-hook.md"      data-separator="^---$" data-separator-vertical="^--$"></section>
-    <section data-markdown="slides/02-history.md"   data-separator="^---$" data-separator-vertical="^--$"></section>
-    <section data-markdown="slides/03-components-master.md" data-separator="^---$"></section>
-    <section data-markdown="slides/04-component-pairs.md"   data-separator="^---$" data-separator-vertical="^--$"></section>
-    <section data-markdown="slides/05-reference-arch.md"    data-separator="^---$" data-separator-vertical="^--$"></section>
-    <section data-markdown="slides/06-workshop.md"  data-separator="^---$"></section>
-    <section data-markdown="slides/07-qa.md"        data-separator="^---$"></section>
+    <!-- Slides loaded from external markdown files. data-section drives the
+         editorial section tint (running head, accent rail, link/em color). -->
+    <section data-markdown="slides/01-hook.md"      data-section="warning"  data-separator="^---$" data-separator-vertical="^--$"></section>
+    <section data-markdown="slides/02-history.md"   data-section="neutral"  data-separator="^---$" data-separator-vertical="^--$"></section>
+    <section data-markdown="slides/03-components-master.md" data-section="harness" data-separator="^---$"></section>
+    <section data-markdown="slides/04-component-pairs.md"   data-section="harness" data-separator="^---$" data-separator-vertical="^--$"></section>
+    <section data-markdown="slides/05-reference-arch.md"    data-section="harness" data-separator="^---$" data-separator-vertical="^--$"></section>
+    <section data-markdown="slides/06-workshop.md"  data-section="workshop" data-separator="^---$"></section>
+    <section data-markdown="slides/07-qa.md"        data-section="closing"  data-separator="^---$"></section>
   </div>
 </div>
 
@@ -50,6 +360,11 @@
     hash: true,
     slideNumber: 'c/t',
     transition: 'fade',
+    width:  1280,
+    height: 800,
+    margin: 0.06,
+    minScale: 0.2,
+    maxScale: 2.0,
     plugins: [RevealMarkdown, RevealHighlight, RevealNotes],
   });
 
@@ -68,6 +383,44 @@
   }
   Reveal.on('ready', renderMermaid);
   Reveal.on('slidechanged', renderMermaid);
+
+  // Editorial section tagging — propagate ecosystem/state to each slide so the
+  // accent rail, running-head label, and section-tinted ems pick the right color.
+  function tagSections() {
+    // Pass 1: per-slide content detection (most specific override).
+    document.querySelectorAll('.slides section').forEach(s => {
+      if (s.dataset.section) return;
+      const text = (s.textContent || '').toLowerCase();
+      const caseMatch = text.match(/case\s*0\d\s*\/\s*(aws|gcp|oss)/i);
+      if (caseMatch) {
+        s.dataset.section = caseMatch[1].toLowerCase();
+        return;
+      }
+      const accent = s.querySelector('p.accent.muted, p.muted.accent');
+      if (accent) {
+        const t = accent.textContent.trim().toLowerCase();
+        if (t === 'without it') s.dataset.section = 'without';
+        else if (t === 'with it') s.dataset.section = 'with';
+      }
+    });
+    // Pass 2: inherit nearest tagged ancestor (covers diagram + table sub-slides).
+    document.querySelectorAll('.slides section:not([data-section])').forEach(s => {
+      const ancestor = s.parentElement && s.parentElement.closest('section[data-section]');
+      if (ancestor) s.dataset.section = ancestor.dataset.section;
+    });
+  }
+  Reveal.on('ready', tagSections);
+
+  // Mirror the active slide's data-section onto :root so fixed UI (running head,
+  // accent rail, slide-number tint) updates when the user navigates.
+  function syncRootSection() {
+    const slide = Reveal.getCurrentSlide();
+    const section = slide && slide.dataset.section;
+    if (section) document.documentElement.dataset.section = section;
+    else document.documentElement.removeAttribute('data-section');
+  }
+  Reveal.on('ready', syncRootSection);
+  Reveal.on('slidechanged', syncRootSection);
 </script>
 </body>
 </html>

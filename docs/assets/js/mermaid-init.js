@@ -1,5 +1,12 @@
 // docs/assets/js/mermaid-init.js
 // Shared mermaid config — themed to match design tokens.
+//
+// SECURITY NOTE: securityLevel: 'loose' is required for HTML in node labels
+// (img tags, span title attributes, click directives). Safe in this repo
+// because every diagram source is static markdown checked into git — no
+// user-supplied input ever reaches mermaid. If that assumption changes
+// (e.g., user comments rendered as diagrams), switch to 'strict' to disable
+// HTML in labels, or 'antiscript' for sanitised HTML.
 mermaid.initialize({
   startOnLoad: true,
   theme: 'base',

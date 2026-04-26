@@ -2,6 +2,8 @@
 
 > 📺 [Workshop landing](https://viswesh.github.io/ecommerceSupportAgent/) · [Architecture](https://viswesh.github.io/ecommerceSupportAgent/architecture.html) · [Slides](https://viswesh.github.io/ecommerceSupportAgent/deck/) · [Ramp-up guide](https://viswesh.github.io/ecommerceSupportAgent/learn.html)
 
+> ⚠️ **Workshop-only — do not deploy to the internet.** This repo ships with default credentials baked into the docker-compose files (`litellm/litellm`, `mem0/mem0`, `miniosecret`, `myredissecret`, `mysecret` for `NEXTAUTH_SECRET`, `sk-shopharness-workshop` master key, etc.) so the local stack runs out of the box. All ports bind to `127.0.0.1` for the same reason. **Rotate every secret and harden network exposure before running this on any host reachable from the public internet.**
+
 Build a production support agent for ShopHarness, a fake e-commerce company. Each step adds one harness component. By the end you have a complete agent with sandboxing, context engineering, tool access, orchestration, guardrails, memory, cost controls, and observability.
 
 ## Setup (do this once)
